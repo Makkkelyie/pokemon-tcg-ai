@@ -171,6 +171,13 @@ network that doesn't know their cards loses to everything (1.00 for every candid
 submissions are Deck I and Deck F. Deck F ties Deck E locally, and I chose it because its
 pilot-adjusted ladder effect is higher (+75 vs +13 Elo).
 
+**The ladder disagreed.** After about 190 episodes each, the new decks settled at 865 and 911, well
+below the old decks' 1018 and 1054. Against opponents rated 900+ they won only 30–40%. The
+gauntlet was misleading for two reasons. First, both sides were piloted by the same network, while
+real ladder pilots play these decks differently. Second, the strongest meta decks could not be
+tested at all. A deck model fitted to other teams' results does not predict how *this* network
+does with a deck. The only reliable test was the ladder itself, so I resubmitted the old pair.
+
 ### Leaderboard
 
 | Submission | Local evidence | Leaderboard score |
@@ -178,7 +185,8 @@ pilot-adjusted ladder effect is higher (+75 vs +13 Elo).
 | public-policy pilot, Deck A | sections 4 and 5 | 970.7 (provisional) |
 | public-policy pilot, Deck B | sections 4 and 5 | 911.2 (provisional) |
 | + KO guard, Deck A / Deck B | KO-guard replay study | 1022.0 / 1058.5 (2026-10-30) |
-| + KO guard, Deck I / Deck F | section 6 | submitted 2026-10-30 |
+| + KO guard, Deck I / Deck F | section 6 | 865.2 / 910.7 (≈190 episodes each, 2026-10-31) |
+| + KO guard, Deck A / Deck B, resubmitted | ladder result above | submitted 2026-11-01 |
 
 Scores were read on 2026-10-20, 44 minutes after submission. Ratings start at μ0 = 600, and σ is still
 large this early, so the gap between the two decks is not yet meaningful. For scale, the top of the
