@@ -29,6 +29,7 @@ budgets I tried.
 | `ptcg/meta.py` | Opponent-deck prior for determinization: ladder decklists weighted by usage, filtered by how many of the opponent's revealed cards each list contains |
 | `scripts/meta_analysis.py` | Streams a day of Kaggle's ladder replays (1,665 matches, 21 GB unzipped) straight out of the zip and fits Bradley-Terry models |
 | `ptcg/external_worker.py`, `ptcg/agents/external.py` | Runs any public Kaggle agent folder in its own process, loaded exactly the way `kaggle_environments` loads it, so it can be used as a local opponent |
+| `scripts/our_ladder.py`, `scripts/deck_gauntlet.py` | Our ladder results by opponent archetype, the real opponent field, and candidate decks tested against it |
 | `scripts/build_submission.py`, `submission/main.py` | Builds `submission.tar.gz` (main.py + deck.csv at top level) |
 | `tests/` | 15 pytest tests: action legality for every agent, determinizations accepted by the engine, the tarball loading under Kaggle's `exec` loader, and a parity run in the official `kaggle_environments` `cabt` env |
 
@@ -178,6 +179,39 @@ real ladder pilots play these decks differently. Second, the strongest meta deck
 tested at all. A deck model fitted to other teams' results does not predict how *this* network
 does with a deck. The only reliable test was the ladder itself, so I resubmitted the old pair.
 
+### 7. Testing against the opponents we actually meet (2026-11-09)
+
+The section 6 field was wrong in a specific way: it came from deck shares among *top* agents.
+At our rating (≈ 1050) 44% of opponents play Alakazam/Kadabra and 12% play Thwackey, mostly
+the same public network, and neither archetype was in it. `scripts/our_ladder.py` pulls our own
+episodes (731 matches since 11-05), tabulates results by opponent archetype and writes the most
+common list of each opponent archetype as the new field: Deck J 44%, E 15%, B 12%, K 9%, F 5%, G 4%.
+
+**Calibration first.** Against this field, the local match score of each submitted deck lands close
+to its real ladder result in the same matchup:
+
+| Deck \ opponent | J | E | B | K | F | G |
+|---|---|---|---|---|---|---|
+| Deck A, local / ladder | 0.58 / 0.55 | 0.12 / 0.26 | 0.29 / 0.36 | 0.62 / 0.55 | 0.33 / 0.43 | 0.00 / 0.00 |
+| Deck B, local / ladder | 0.67 / 0.66 | 0.29 / 0.34 | 0.58 / 0.49 | 0.42 / 0.55 | 0.25 / 0.19 | 0.50 / 0.44 |
+
+The local test also explains why Deck I stalled at 865. At 850–920 a third of its opponents
+played one public list (Deck L). Deck I scored 0.21 against it locally and 0.28 on the ladder,
+so it never got through that band. Decks A and B beat Deck L (0.96 / 0.75 locally, 0.82 / 0.83 on the ladder).
+
+| Candidate | share-weighted vs the 1050 field | vs Deck L (the band below) |
+|---|---|---|
+| Deck E (`1652a67e`) | **0.71** (0.69 on a re-run with a new seed) | 0.63 |
+| Deck I (`5b3c6b0f`) | 0.78 | 0.21 |
+| Deck B (submitted) | 0.54 (0.45 on the re-run) | 0.75 |
+| Deck A (submitted) | 0.43 | 0.96 |
+
+Deck E is the only candidate that is strong both at our rating and in the band below it. It is
+submitted in **one** slot. Deck B stays active, so the team score can't fall below it.
+
+A search with five times the earlier budget (1.5 s, greedy rollouts to the end of the turn, Deck B
+mirror, 40 matches) again tied the policy: 0.53 [0.37, 0.67].
+
 ### Leaderboard
 
 | Submission | Local evidence | Leaderboard score |
@@ -186,7 +220,8 @@ does with a deck. The only reliable test was the ladder itself, so I resubmitted
 | public-policy pilot, Deck B | sections 4 and 5 | 911.2 (provisional) |
 | + KO guard, Deck A / Deck B | KO-guard replay study | 1022.0 / 1058.5 (2026-10-30) |
 | + KO guard, Deck I / Deck F | section 6 | 865.2 / 910.7 (≈190 episodes each, 2026-10-31) |
-| + KO guard, Deck A / Deck B, resubmitted | ladder result above | submitted 2026-11-01 |
+| + KO guard, Deck A / Deck B, resubmitted | ladder result above | 1037.2 / 1041.2 (2026-11-09) |
+| + KO guard, Deck E (one slot, with Deck B) | section 7 | submitted 2026-11-09 |
 
 Scores were read on 2026-10-20, 44 minutes after submission. Ratings start at μ0 = 600, and σ is still
 large this early, so the gap between the two decks is not yet meaningful. For scale, the top of the
