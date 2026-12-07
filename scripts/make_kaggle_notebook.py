@@ -7,7 +7,7 @@ runs the test suite and a short demo match. It contains no competition data,
 card names or deck lists; those stay in the Kaggle input.
 
   python scripts/make_kaggle_notebook.py      # -> build/kaggle_notebook/
-  kaggle kernels push -p build/kaggle_notebook  # pushes as PRIVATE; make it public in the UI after review
+  kaggle kernels push -p build/kaggle_notebook  # the notebook is public; a push keeps it public
 """
 import json
 import os
@@ -30,7 +30,7 @@ def code(text):
 
 def main():
     files = subprocess.check_output(["git", "ls-files"], cwd=ROOT, text=True).split()
-    src = [f for f in files if f.endswith((".py", ".ini", ".txt", ".sh")) or f == "LICENSE"]
+    src = [f for f in files if f.endswith((".py", ".c", ".ini", ".txt", ".sh")) or f == "LICENSE"]
     readme = open(os.path.join(ROOT, "README.md"), encoding="utf-8").read()
     cells = [
         md(readme),
@@ -71,7 +71,7 @@ def main():
     with open(os.path.join(out, nb_name), "w", encoding="utf-8") as fh:
         json.dump(nb, fh, indent=1, ensure_ascii=False)
     meta = {"id": KERNEL_ID, "title": TITLE, "code_file": nb_name, "language": "python",
-            "kernel_type": "notebook", "is_private": True, "enable_gpu": False, "enable_internet": False,
+            "kernel_type": "notebook", "is_private": False, "enable_gpu": False, "enable_internet": False,
             "dataset_sources": [], "competition_sources": [SLUG], "kernel_sources": []}
     with open(os.path.join(out, "kernel-metadata.json"), "w") as fh:
         json.dump(meta, fh, indent=1)
