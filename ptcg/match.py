@@ -6,12 +6,14 @@ game on Kaggle) that is reported but only enforced when `enforce_time=True`.
 """
 from __future__ import annotations
 
+import contextlib
 import math
 import multiprocessing as mp
 import os
 import time
 from dataclasses import dataclass, field
 
+from . import seeding
 from .engine import ensure_cg, load_deck
 
 MAX_STEPS_PER_GAME = 20000
@@ -39,8 +41,12 @@ def _bo_decided(res, bo):
 
 
 def play_match(agents, bo: int = 3, time_limit: float = 600.0, enforce_time: bool = False,
-               pool_per_game: bool = True) -> MatchResult:
+               pool_per_game: bool = True, game_seed: int | None = None) -> MatchResult:
     """Play one best-of-`bo` episode between two callables (Kaggle agent signature).
+
+    With game_seed and the seeding library loaded (ptcg/seeding.py), game k of the match draws
+    its shuffles and coin flips from a stream seeded by (game_seed, k): rerunning gives the same
+    games, and two agent pairs given the same seed see the same deals.
 
     The ladder (kaggle-environments 1.32.7 in the replays) resets the 600 s pool
     at the start of every game; pool_per_game=False shares one pool per match,
@@ -66,7 +72,10 @@ def play_match(agents, bo: int = 3, time_limit: float = 600.0, enforce_time: boo
     count = 0
     remaining = [time_limit, time_limit]
     while True:
-        obs, sd = game.battle_start(decks[0], decks[1], count % 2 != 0)
+        if game_seed is not None:
+            seeding.seed_game(game_seed * 1000003 + count)
+        with seeding.game_stream():
+            obs, sd = game.battle_start(decks[0], decks[1], count % 2 != 0)
         if obs is None:
             p = sd.errorPlayer if sd.errorPlayer >= 0 else 0
             out.errors.append(f"p{p} battle_start error {sd.errorType}")
@@ -93,7 +102,8 @@ def play_match(agents, bo: int = 3, time_limit: float = 600.0, enforce_time: boo
                 err = f"p{p} timeout"
             if err is None:
                 try:
-                    obs = game.battle_select([int(a) for a in action])
+                    with seeding.game_stream():
+                        obs = game.battle_select([int(a) for a in action])
                 except Exception as e:
                     err = f"p{p} invalid action {action!r}: {e!r}"
             if err is not None:
@@ -106,7 +116,8 @@ def play_match(agents, bo: int = 3, time_limit: float = 600.0, enforce_time: boo
                 break
         for q in range(2):
             out.max_game_time[q] = max(out.max_game_time[q], time_limit - remaining[q])  # pool used so far
-        game.battle_finish()
+        with seeding.game_stream():
+            game.battle_finish()
         if loser >= 0:  # error/timeout ends the whole episode, like the env
             out.winner = 1 - loser
             return out
@@ -154,11 +165,10 @@ class AgentSpec:
 
 
 def _run_one(args):
-    a, b, i, bo, seed = args
-    swap = i % 2 == 1  # alternate seats so neither agent always sits at index 0
+    a, b, i, bo, seed, swap = args
     ag_a, ag_b = a.build(seed * 2), b.build(seed * 2 + 1)
     agents = [ag_b, ag_a] if swap else [ag_a, ag_b]
-    r = play_match(agents, bo=bo)
+    r = play_match(agents, bo=bo, game_seed=seed)
     a_idx = 1 if swap else 0
     if r.winner == 2:
         score = 0.5
@@ -168,6 +178,9 @@ def _run_one(args):
     games_b = sum(1 for g in r.game_winners if g == 1 - a_idx)
     return {
         "i": i,
+        "seed": seed,
+        "swap": swap,
+        "seeded": seeding.active(),
         "score": score,
         "games_a": games_a,
         "games_b": games_b,
@@ -181,21 +194,48 @@ def _run_one(args):
     }
 
 
+def match_tasks(a: AgentSpec, b: AgentSpec, n: int, bo: int = 3, seed: int = 0, start: int = 0):
+    """Matches start..n-1 in seat-swapped pairs: matches 2k and 2k+1 share deal seed k, with
+    a in seat 0 and then seat 1, so a seat or deal advantage cancels within the pair."""
+    return [(a, b, i, bo, seed * 100003 + i // 2, i % 2 == 1) for i in range(start, n)]
+
+
+@contextlib.contextmanager
+def seeded_pool(workers: int):
+    """Spawn pool whose workers load the seeding library (games reproducible); a plain pool
+    if it cannot be built. The environment variable is set only while the workers start."""
+    env = seeding.worker_env() or {}
+    old = {k: os.environ.get(k) for k in env}
+    os.environ.update(env)
+    try:
+        pool = mp.get_context("spawn").Pool(max(1, workers))
+    finally:
+        for k, v in old.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+    with pool:
+        yield pool
+
+
 def run_matches(a: AgentSpec, b: AgentSpec, n: int, workers: int = 4, bo: int = 3, seed: int = 0, progress=None):
-    tasks = [(a, b, i, bo, seed * 100003 + i) for i in range(n)]
+    """n matches of a vs b in seat-swapped pairs, played in seeded worker processes, so the same
+    (a, b, n, seed) gives the same results; workers=0 plays in this process, unseeded."""
+    tasks = match_tasks(a, b, n, bo, seed)
     rows = []
-    if workers <= 1:
+    if workers <= 0:
         for t in tasks:
             rows.append(_run_one(t))
             if progress:
                 progress(rows)
     else:
-        ctx = mp.get_context("spawn")
-        with ctx.Pool(workers) as pool:
+        with seeded_pool(workers) as pool:
             for r in pool.imap_unordered(_run_one, tasks):
                 rows.append(r)
                 if progress:
                     progress(rows)
+    rows.sort(key=lambda r: r["i"])
     return summarize(rows)
 
 
@@ -218,7 +258,123 @@ def summarize(rows):
         "game_win_rate": ga / (ga + gb) if ga + gb else 0.0,
         "game_ci95": (glo, ghi),
         "errors": [e for r in rows for e in r["errors"]],
+        "seeded": all(r.get("seeded") for r in rows) if rows else False,
         "ms_per_decision_a": 1000 * sum(r["time_a"] for r in rows) / dec_a,
         "max_game_time_a": max((r["max_game_time_a"] for r in rows), default=0.0),
         "rows": rows,
+    }
+
+
+# ------------------------------------------------------ paired A/B with SPRT
+
+def sprt_llr(diffs, d0: float, d1: float) -> float:
+    """Log-likelihood ratio of H1 (mean = d1) vs H0 (mean = d0) for paired score differences,
+    normal approximation with the sample variance (the GSPRT used by fishtest)."""
+    n = len(diffs)
+    if n < 2:
+        return 0.0
+    m = sum(diffs) / n
+    var = sum((x - m) ** 2 for x in diffs) / (n - 1)
+    if var <= 1e-12:
+        return 0.0
+    return n * (m * (d1 - d0) - (d1 * d1 - d0 * d0) / 2) / var
+
+
+def sprt_bounds(alpha: float = 0.05, beta: float = 0.05) -> tuple[float, float]:
+    return math.log(beta / (1 - alpha)), math.log((1 - beta) / alpha)
+
+
+def _ab_one(args):
+    tag, k, task = args
+    return tag, k, _run_one(task)
+
+
+def schedule(shares: dict, n_pairs: int, start: int = 0) -> list:
+    """Opponent for each deal pair: largest share deficit first, so any prefix of the schedule
+    follows the shares as closely as possible."""
+    names = list(shares)
+    tot = sum(shares.values())
+    count = {o: 0 for o in names}
+    out = []
+    for k in range(start + n_pairs):
+        o = max(names, key=lambda x: (shares[x] / tot * (k + 1) - count[x], -names.index(x)))
+        count[o] += 1
+        out.append(o)
+    return out[start:]
+
+
+def ab_test(cand: AgentSpec, base: AgentSpec, opps: dict, shares: dict, *, bo: int = 3, seed: int = 0,
+            workers: int = 7, batch_pairs: int = 14, max_pairs: int = 400, d0: float = 0.0, d1: float = 0.05,
+            alpha: float = 0.05, beta: float = 0.05, min_discordant: int = 20, progress=None):
+    """Candidate vs baseline, each against the same share-weighted opponents on the same deal
+    seeds from both seats. Unit of comparison = one (opponent, deal seed, seat) slot, diff =
+    cand score - base score in {-1, ..., 1}; slots where both agents play the same game cancel.
+    Stops once the SPRT of mean diff d1 against d0 crosses a bound, or after max_pairs deals.
+    The variance estimate is meaningless with only a few discordant slots, so the test may stop
+    only after min_discordant of them; verdict "same" means the agents almost never diverged.
+
+    opps maps opponent name -> AgentSpec; shares maps the same names to weights."""
+    lo, hi = sprt_bounds(alpha, beta)
+    rows = {"cand": {}, "base": {}}
+    diffs, opp_of, verdict, llr = [], {}, "max_pairs", 0.0
+    with seeded_pool(workers) as pool:
+        done_pairs = 0
+        while done_pairs < max_pairs:
+            n_new = min(batch_pairs, max_pairs - done_pairs)
+            jobs = []
+            for j, o in enumerate(schedule(shares, n_new, done_pairs)):
+                k = done_pairs + j
+                for i in (2 * k, 2 * k + 1):
+                    opp_of[i] = o
+                    for tag, spec in (("cand", cand), ("base", base)):
+                        (task,) = match_tasks(spec, opps[o], i + 1, bo, seed, start=i)
+                        jobs.append((tag, i, task))
+            for tag, i, r in pool.imap_unordered(_ab_one, jobs):
+                r["opp"] = opp_of[i]
+                rows[tag][i] = r
+            done_pairs += n_new
+            diffs = [rows["cand"][i]["score"] - rows["base"][i]["score"] for i in sorted(rows["cand"])]
+            llr = sprt_llr(diffs, d0, d1)
+            if progress:
+                progress(summarize_ab(rows, diffs, llr, (lo, hi)))
+            if sum(1 for x in diffs if x != 0) < min_discordant:
+                continue
+            if llr >= hi:
+                verdict = "H1"
+                break
+            if llr <= lo:
+                verdict = "H0"
+                break
+    out = summarize_ab(rows, diffs, llr, (lo, hi))
+    if verdict == "max_pairs" and sum(1 for x in diffs if x != 0) < min_discordant:
+        verdict = "same"
+    out["verdict"] = verdict
+    return out
+
+
+def summarize_ab(rows, diffs, llr, bounds):
+    n = len(diffs)
+    m = sum(diffs) / n if n else 0.0
+    sd = math.sqrt(sum((x - m) ** 2 for x in diffs) / (n - 1)) if n > 1 else 0.0
+    by_opp = {}
+    for i, rc in rows["cand"].items():
+        d = by_opp.setdefault(rc["opp"], {"n": 0, "cand": 0.0, "base": 0.0})
+        d["n"] += 1
+        d["cand"] += rc["score"]
+        d["base"] += rows["base"][i]["score"]
+    for d in by_opp.values():
+        d["cand"] /= d["n"]
+        d["base"] /= d["n"]
+    return {
+        "slots": n,
+        "cand_score": sum(r["score"] for r in rows["cand"].values()) / max(1, n),
+        "base_score": sum(r["score"] for r in rows["base"].values()) / max(1, n),
+        "diff": m,
+        "diff_ci95": (m - 1.96 * sd / math.sqrt(n), m + 1.96 * sd / math.sqrt(n)) if n > 1 else (-1.0, 1.0),
+        "discordant": sum(1 for x in diffs if x != 0) / max(1, n),
+        "llr": llr,
+        "bounds": bounds,
+        "by_opp": by_opp,
+        "seeded": all(r.get("seeded") for t in rows.values() for r in t.values()),
+        "errors": [e for t in rows.values() for r in t.values() for e in r["errors"]],
     }

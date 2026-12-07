@@ -17,6 +17,14 @@ scripts/setup_dipam.py). This module is the search driver around it:
     "heuristic" (this repo's rule-based scorer, ~50x cheaper) or "none"
     (value head right after the action), stopped after `depth` turn
     boundaries; leaf = the value head;
+  * mode="gumbel": noise-free Gumbel root search instead of PUCT. `k` candidates,
+    `sims` simulations split by sequential halving over `dets` shared worlds,
+    greedy policy continuation to the end of `depth` turns with batched network
+    calls, play argmax of log prior + sigma(q) (`c_visit`, `c_scale`).
+    value="blind" scores leaves with the value head that sees what the policy
+    sees. The default "oracle" head expects privileged inputs that are zero at
+    play time. On 5,672 local positions blind predicted the result better: AUC
+    0.883 vs 0.873, and 0.724 vs 0.655 in turns 0-3;
   * override rule: deviate from the policy argmax only with >= `min_visits`
     rollouts and a mean advantage of at least `margin`;
   * time manager: per-decision budget from the remaining 600 s game pool;
@@ -24,6 +32,11 @@ scripts/setup_dipam.py). This module is the search driver around it:
     each attack in `ko_worlds` determinizations and play the first one that
     knocks out the opponent's Active Pokémon in all of them (the network
     sometimes ends the turn with a KO on the table; seen on the ladder).
+  * discard guard (`discard_guard`, off by default): when a fixed-size discard cost
+    from hand (Ultra Ball) would throw away the only copy in hand of an Evolution
+    Pokémon whose line is not in play, swap it for the least valuable other offered
+    card. On the ladder the network discarded the deck's only Dragapult ex in hand
+    with none in play in 28 of 29 such discards.
 """
 import math
 import os
@@ -31,9 +44,9 @@ import sys
 import time
 
 from ..engine import REPO_ROOT, ensure_cg
-from ..state import ACTIVE, DISCARD, O_ATTACK, O_END, S_MAIN
+from ..state import ACTIVE, DISCARD, HAND, O_ATTACK, O_END, S_CARD, S_MAIN, card_at
 from .base import Agent
-from .heuristic import pick, score_all
+from .heuristic import C_DISCARD, Ctx, card_value, pick, score_all
 
 LOG_MOVE = 6  # log entry: card moved between areas
 
@@ -71,16 +84,32 @@ class PolicySearchAgent(Agent):
     def __init__(self, deck, seed=None, mode="puct", budget=0.5, k=4, dets=4, gate=1.0, depth=1,
                  rollout="greedy", max_steps=60, c_puct=1.5, margin=0.0, min_visits=2, max_sims=64,
                  guess="meta", time_frac=0.04, reserve=60.0, threads=2, play_temp=0.0, ko_guard=True,
-                 ko_worlds=2):
+                 ko_worlds=2, discard_guard=False, new_cards=False, sims=16, c_visit=50.0, c_scale=0.1,
+                 value="oracle"):
         super().__init__(deck, seed)
         (SearchAgent, self.InfoTracker, self.sbegin, self.sstep, self.send, base) = _import_dipam()
         import torch
         self.torch = torch
         torch.set_num_threads(int(threads))
-        key = base
+        key = (base, new_cards if isinstance(new_cards, str) else bool(new_cards))
         if key not in _NET_CACHE:
-            _NET_CACHE[key] = SearchAgent(os.path.join(base, "model.pt"), os.path.join(base, "deck.csv"),
-                                          cfg=None, seed=0, device="cpu", data_dir=base, temp=0.0)
+            from ..newcards import extend_model, original_limits, widen_unpatched
+            with original_limits():
+                _NET_CACHE[key] = SearchAgent(os.path.join(base, "model.pt"), os.path.join(base, "deck.csv"),
+                                              cfg=None, seed=0, device="cpu", data_dir=base, temp=0.0)
+            if isinstance(new_cards, str) and new_cards.endswith(".pt"):  # fine-tuned (scripts/train_bc.py)
+                from ..newcards import load_finetuned
+                path = new_cards if os.path.isabs(new_cards) else os.path.join(base, new_cards)
+                if not os.path.exists(path):
+                    path = os.path.join(REPO_ROOT, new_cards)
+                load_finetuned(_NET_CACHE[key].policy, path)
+            elif new_cards in ("alias", "alias_same"):  # new card = its proxy old card (ptcg/newcards.py)
+                from ..newcards import alias_model
+                alias_model(_NET_CACHE[key].policy, same_name_only=new_cards == "alias_same")
+            elif new_cards:  # real features for Playground cards instead of one UNK row (ptcg/newcards.py)
+                extend_model(_NET_CACHE[key].policy)
+            else:  # same outputs as before; only safe to share a process with a patched model
+                widen_unpatched(_NET_CACHE[key].policy)
         self.net = _NET_CACHE[key]
         self.mode = mode
         self.budget = float(budget)
@@ -100,8 +129,15 @@ class PolicySearchAgent(Agent):
         self.play_temp = float(play_temp)
         self.ko_guard = bool(ko_guard)
         self.ko_worlds = int(ko_worlds)
+        self.discard_guard = bool(discard_guard)
+        self.sims = int(sims)
+        self.c_visit = float(c_visit)
+        self.c_scale = float(c_scale)
+        self.value = value
+        self.trace = None  # set to a list to record each Gumbel search (diagnostics)
         self.pool = self._load_pool() if guess == "meta" else None
-        self.stats = {"decisions": 0, "searched": 0, "overrides": 0, "sims": 0, "errors": 0, "ko_guard": 0}
+        self.stats = {"decisions": 0, "searched": 0, "overrides": 0, "sims": 0, "errors": 0, "ko_guard": 0,
+                      "discard_guard": 0}
         self._reset_game_state()
 
     # ---------------------------------------------------------------- setup
@@ -133,6 +169,8 @@ class PolicySearchAgent(Agent):
         action = self._act(obs)
         if self.ko_guard:
             action = self._guard_ko(obs, action)
+        if self.discard_guard:
+            action = self._guard_discard(obs, action)
         return action
 
     def _act(self, obs):
@@ -164,7 +202,11 @@ class PolicySearchAgent(Agent):
         if budget <= 0:
             return [cands[0]]
         try:
-            best = self._search(obs, cands, [float(probs[a]) for a in cands], float(v_root), budget)
+            if self.mode == "gumbel":
+                logp = self.torch.log_softmax(logits[:n], dim=-1)
+                best = self._gumbel(obs, cands, [float(logp[a]) for a in cands])
+            else:
+                best = self._search(obs, cands, [float(probs[a]) for a in cands], float(v_root), budget)
         except Exception:
             self.stats["errors"] += 1
             best = cands[0]
@@ -177,6 +219,45 @@ class PolicySearchAgent(Agent):
         if best != cands[0]:
             self.stats["overrides"] += 1
         return [best]
+
+    # -------------------------------------------------------- discard guard
+    def _guard_discard(self, obs, action):
+        sel = obs["select"]
+        if (sel.get("context") != C_DISCARD or sel.get("type") != S_CARD or not action
+                or sel.get("minCount") != sel.get("maxCount")):
+            return action
+        try:
+            ctx = Ctx(obs)
+            opts = sel["option"]
+            ids = []
+            for o in opts:
+                if o.get("area") != HAND or o.get("playerIndex", ctx.i) != ctx.i:
+                    return action  # only costs paid from our own hand
+                c = card_at(obs, HAND, o["index"], ctx.i)
+                ids.append(c["id"] if c else None)
+            names = [ctx.info(i).name if i is not None and ctx.info(i) else None for i in ids]
+
+            def protected(k):
+                info = ctx.info(ids[k]) if ids[k] is not None else None
+                return (info is not None and info.is_pokemon and info.stage > 0
+                        and info.name not in ctx.my_names and names.count(info.name) == 1)
+
+            bad = [k for k in action if protected(k)]
+            if not bad:
+                return action
+            spare = sorted((k for k in range(len(opts)) if k not in action and not protected(k)),
+                           key=lambda k: card_value(ctx, ids[k]) if ids[k] is not None else 0.0)
+            out = list(action)
+            for k in bad:
+                if not spare:
+                    break
+                out[out.index(k)] = spare.pop(0)
+            if out != list(action):
+                self.stats["discard_guard"] += 1
+            return out
+        except Exception:
+            self.stats["errors"] += 1
+            return action
 
     # ------------------------------------------------------------- KO guard
     def _guard_ko(self, obs, action):
@@ -277,6 +358,154 @@ class PolicySearchAgent(Agent):
         if best != 0 and (N[best] < self.min_visits or not N[0] or mean[best] < mean[0] + self.margin):
             best = 0
         return cands[best]
+
+    # ------------------------------------------------------- Gumbel root search
+    def _gumbel(self, obs, cands, logp):
+        """Root search over sampled worlds with sequential halving (Gumbel AlphaZero, noise-free).
+
+        Every candidate is scored in the same worlds (common random numbers). Each simulation plays
+        the candidate, continues with the policy argmax to the end of `depth` turns, and scores the
+        leaf with the value head (`value`: "blind" = the head that sees what the policy sees,
+        "oracle" = the default forward_eval head). Halving rounds keep the half with the best
+        logp + sigma(q), sigma(q) = (c_visit + max N) * c_scale * (q + 1) / 2, so the prior wins
+        unless the value evidence is clear; the survivor is played.
+        """
+        me = obs["current"]["yourIndex"]
+        root_turn = obs["current"]["turn"]
+        k = len(cands)
+        worlds = [self._world(obs) for _ in range(max(1, self.dets))]
+        N = [0] * k
+        W = [0.0] * k
+        alive = list(range(k))
+        rounds = max(1, math.ceil(math.log2(k)))
+        sims = 0
+
+        def score(a, maxn):
+            q = W[a] / N[a] if N[a] else 0.0
+            return logp[a] + (self.c_visit + maxn) * self.c_scale * (q + 1.0) / 2.0
+
+        while True:
+            per = max(1, self.sims // (rounds * len(alive)))
+            jobs = []
+            for a in alive:
+                for i in range(per):
+                    det, guess = worlds[(N[a] + i) % len(worlds)]
+                    jobs.append((a, det, guess))
+            vals = self._simulate_batch(obs, [(det, guess, cands[a]) for a, det, guess in jobs], me, root_turn)
+            for (a, _, _), v in zip(jobs, vals):
+                N[a] += 1
+                W[a] += v
+            sims += len(jobs)
+            maxn = max(N)
+            alive = sorted(alive, key=lambda a: (-score(a, maxn), a))[: len(alive) // 2 or 1]
+            if len(alive) == 1:
+                break
+        best = alive[0]
+        if self.trace is not None:
+            self.trace.append({"logp": logp, "n": N, "q": [W[a] / N[a] if N[a] else None for a in range(k)],
+                               "best": best})
+        self.stats["sims"] += sims
+        return cands[best]
+
+    def _batch_eval(self, items):
+        """One forward pass for [(obs, picked, stop_ok, tracker)]: (logits [B, A], values [B])."""
+        from dipam_ptcg.rl.buffers import OBS_SIZE
+        from dipam_ptcg.rl.encoder import encode
+        import numpy as np
+        torch = self.torch
+        rows = np.zeros((len(items), OBS_SIZE), dtype=np.float32)
+        for r, (o, picked, stop_ok, tr) in zip(rows, items):
+            encode(r, o, picked, stop_ok, 0, tracker=tr)
+        pol = self.net.policy
+        with torch.no_grad():
+            x = torch.from_numpy(rows)
+            if self.value == "blind":
+                c = pol._core(x)
+                logits = c["logits"]
+                v = pol.value_mlp(torch.cat([c["r"], c["g"]], dim=-1))
+            else:
+                logits, v = pol.forward_eval(x)
+        self.net.evals += 1
+        return logits, v.reshape(-1)
+
+    def _simulate_batch(self, obs, jobs, me, root_turn):
+        """Values (our perspective) of [(det, guess, action)], stepped in lockstep with batched net calls."""
+        from dipam_ptcg.rl.buffers import STOP
+        net = self.net
+        stop_turn = root_turn + self.depth - 1
+        out = [None] * len(jobs)
+        live = []  # [job index, sim state, trackers]
+        for j, (det, guess, action) in enumerate(jobs):
+            try:
+                st = self.sstep(self.sbegin(obs, *det)["searchId"], [action])
+            except RuntimeError:
+                out[j] = -1.0
+                continue
+            live.append([j, st, net._sim_trackers(me, guess)])
+        steps = 0
+        while live:
+            leaves, movers = [], []
+            for job in live:
+                cur = job[1]["observation"]["current"]
+                if cur["result"] != -1:
+                    out[job[0]] = 0.0 if cur["result"] == 2 else (1.0 if cur["result"] == me else -1.0)
+                elif cur["turn"] > stop_turn or self.rollout == "none" or steps >= self.max_steps:
+                    leaves.append(job)
+                else:
+                    movers.append(job)
+            if leaves:
+                items = []
+                for job in leaves:
+                    sobs = job[1]["observation"]
+                    tr = job[2][sobs["current"]["yourIndex"]]
+                    tr.update(sobs)
+                    items.append((sobs, [], False, tr))
+                _, v = self._batch_eval(items)
+                for job, vj in zip(leaves, v.tolist()):
+                    seat = job[1]["observation"]["current"]["yourIndex"]
+                    out[job[0]] = vj if seat == me else -vj
+            single, nxt = [], []
+            for job in movers:
+                sobs = job[1]["observation"]
+                sel = sobs["select"]
+                tr = job[2][sobs["current"]["yourIndex"]]
+                tr.update(sobs)
+                fa = net._forced(sel)
+                if fa is not None:
+                    job.append(fa)
+                elif sel["maxCount"] == 1:
+                    single.append(job)
+                    continue
+                else:
+                    job.append(net._decompose(sobs, tr, 0, sample=False, temp=0.0))
+                nxt.append(job)
+            if single:
+                items = []
+                for job in single:
+                    sobs = job[1]["observation"]
+                    sel = sobs["select"]
+                    stop_ok = sel["minCount"] == 0
+                    items.append((sobs, [], stop_ok, job[2][sobs["current"]["yourIndex"]]))
+                logits, _ = self._batch_eval(items)
+                for r, (job, (sobs, _, stop_ok, _)) in enumerate(zip(single, items)):
+                    n = len(sobs["select"]["option"])
+                    a = int(logits[r].argmax())
+                    if a == STOP and stop_ok:
+                        job.append([])
+                    else:
+                        job.append([a if a < n else 0])
+                    nxt.append(job)
+            live = []
+            for job in nxt:
+                ans = job.pop()
+                try:
+                    job[1] = self.sstep(job[1]["searchId"], ans)
+                except RuntimeError:
+                    out[job[0]] = 0.0
+                    continue
+                live.append(job)
+            steps += 1
+        return out
 
     def _simulate(self, obs, det, guess, action, me, root_turn, wseed):
         net = self.net

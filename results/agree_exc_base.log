@@ -1,0 +1,11 @@
+{"decisions": 17680, "agree": 0.4101809954751131, "decisions_new_visible": 17121, "agree_new_visible": 0.40540856258396124}
+  context   0: 2299/9024 = 0.255
+  context   7: 1451/3011 = 0.482
+  context  21: 771/2271 = 0.339
+  context  22: 1493/1504 = 0.993
+  context  30: 309/366 = 0.844
+  context   5: 32/344 = 0.093
+  context   3: 278/336 = 0.827
+  context   4: 150/184 = 0.815
+  context   1: 116/128 = 0.906
+  context  41: 123/123 = 1.000

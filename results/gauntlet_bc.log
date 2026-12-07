@@ -1,0 +1,9 @@
+{'cand': '1652a67e', 'cand_kw': {'new_cards': 'data/derived/models/bc_all_035.pt'}, 'opp': '1652a67e', 'n': 48, 'score': 0.5, 'game': 0.5118110236220472, 'errors': 0, 's': 40}
+{'cand': '1652a67e', 'cand_kw': {'new_cards': 'data/derived/models/bc_all_035.pt'}, 'opp': 'f23b6ed6', 'n': 48, 'score': 0.7083333333333334, 'game': 0.6551724137931034, 'errors': 0, 's': 34}
+{'cand': '1652a67e', 'cand_kw': {'new_cards': 'data/derived/models/bc_all_035.pt'}, 'opp': '5b3c6b0f', 'n': 48, 'score': 0.4583333333333333, 'game': 0.4789915966386555, 'errors': 0, 's': 43}
+{'cand': '1652a67e', 'cand_kw': {'new_cards': 'data/derived/models/bc_all_035.pt'}, 'opp': '38a4f4b5', 'n': 48, 'score': 0.7708333333333334, 'game': 0.6504065040650406, 'errors': 0, 's': 45}
+{'cand': '1652a67e', 'cand_kw': {'new_cards': 'data/derived/models/bc_all_035.pt'}, 'opp': 'dc058243', 'n': 48, 'score': 0.5833333333333334, 'game': 0.5478260869565217, 'errors': 0, 's': 44}
+{'cand': '1652a67e', 'cand_kw': {'new_cards': 'data/derived/models/bc_all_035.pt'}, 'opp': 'dcf787a1', 'n': 48, 'score': 1.0, 'game': 0.9896907216494846, 'errors': 0, 's': 21}
+== 1652a67e: share-weighted match score 0.619
+{'cand': '1652a67e', 'cand_kw': {}, 'opp': 'dcf787a1', 'n': 48, 'score': 1.0, 'game': 0.9896907216494846, 'errors': 0, 's': 20}
+== 1652a67e: share-weighted match score 1.000

@@ -1,0 +1,4 @@
+{'cand': '1652a67e', 'opp': '1652a67e', 'n': 24, 'score': 0.4583333333333333, 'game': 0.42857142857142855, 'errors': 0, 's': 54}
+{'cand': '1652a67e', 'opp': '5b3c6b0f', 'n': 24, 'score': 0.5, 'game': 0.5, 'errors': 0, 's': 47}
+{'cand': '1652a67e', 'opp': 'dcf787a1', 'n': 24, 'score': 1.0, 'game': 0.9795918367346939, 'errors': 0, 's': 24}
+== 1652a67e: share-weighted match score 0.609

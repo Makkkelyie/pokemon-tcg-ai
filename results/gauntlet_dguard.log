@@ -1,0 +1,12 @@
+{'cand': '1652a67e', 'cand_kw': {}, 'opp': '1652a67e', 'n': 48, 'score': 0.5833333333333334, 'game': 0.5365853658536586, 'errors': 0, 's': 42}
+{'cand': '1652a67e', 'cand_kw': {}, 'opp': 'f23b6ed6', 'n': 48, 'score': 0.8958333333333334, 'game': 0.7631578947368421, 'errors': 0, 's': 37}
+{'cand': '1652a67e', 'cand_kw': {}, 'opp': '5b3c6b0f', 'n': 48, 'score': 0.5, 'game': 0.5172413793103449, 'errors': 0, 's': 41}
+{'cand': '1652a67e', 'cand_kw': {}, 'opp': '38a4f4b5', 'n': 48, 'score': 0.6875, 'game': 0.6178861788617886, 'errors': 0, 's': 34}
+{'cand': '1652a67e', 'cand_kw': {}, 'opp': 'dc058243', 'n': 48, 'score': 0.7291666666666666, 'game': 0.628099173553719, 'errors': 0, 's': 48}
+== 1652a67e: share-weighted match score 0.671
+{'cand': '1652a67e', 'cand_kw': {'discard_guard': True}, 'opp': '1652a67e', 'n': 48, 'score': 0.4791666666666667, 'game': 0.48739495798319327, 'errors': 0, 's': 99}
+{'cand': '1652a67e', 'cand_kw': {'discard_guard': True}, 'opp': 'f23b6ed6', 'n': 48, 'score': 0.8333333333333334, 'game': 0.7226890756302521, 'errors': 0, 's': 102}
+{'cand': '1652a67e', 'cand_kw': {'discard_guard': True}, 'opp': '5b3c6b0f', 'n': 48, 'score': 0.6041666666666666, 'game': 0.5470085470085471, 'errors': 0, 's': 134}
+{'cand': '1652a67e', 'cand_kw': {'discard_guard': True}, 'opp': '38a4f4b5', 'n': 48, 'score': 0.75, 'game': 0.6722689075630253, 'errors': 0, 's': 81}
+{'cand': '1652a67e', 'cand_kw': {'discard_guard': True}, 'opp': 'dc058243', 'n': 48, 'score': 0.6458333333333334, 'game': 0.6086956521739131, 'errors': 0, 's': 109}
+== 1652a67e: share-weighted match score 0.638

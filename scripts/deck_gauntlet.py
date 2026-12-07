@@ -23,6 +23,7 @@ def main():
     p.add_argument("-w", "--workers", type=int, default=7)
     p.add_argument("--seed", type=int, default=1)
     p.add_argument("--out", default="results/gauntlet.jsonl")
+    p.add_argument("--cand-kw", default="{}", help='extra JSON kwargs for the candidate only, e.g. {"discard_guard": true}')
     a = p.parse_args()
     field = {k: float(v) for k, v in (kv.split("=") for kv in a.field.split(","))}
     kw = {"mode": "none", "guess": "none"}
@@ -30,9 +31,10 @@ def main():
         tot = 0.0
         for o, w in field.items():
             t0 = time.time()
-            r = run_matches(AgentSpec("ps", f"{a.dir}/{c}.csv", kw), AgentSpec("ps", f"{a.dir}/{o}.csv", kw),
+            r = run_matches(AgentSpec("ps", f"{a.dir}/{c}.csv", {**kw, **json.loads(a.cand_kw)}),
+                            AgentSpec("ps", f"{a.dir}/{o}.csv", kw),
                             a.n, workers=a.workers, seed=a.seed)
-            row = {"cand": c, "opp": o, "n": r["matches"], "score": r["match_score"],
+            row = {"cand": c, "cand_kw": json.loads(a.cand_kw), "opp": o, "n": r["matches"], "score": r["match_score"],
                    "game": r["game_win_rate"], "errors": len(r["errors"]), "s": round(time.time() - t0)}
             with open(a.out, "a") as f:
                 f.write(json.dumps(row) + "\n")

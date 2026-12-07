@@ -25,13 +25,14 @@ budgets I tried.
 | `ptcg/agents/base.py` | Random and "first option" baselines |
 | `ptcg/agents/heuristic.py` | Rule-based agent: scores every legal option (KO checks, energy needs, evolution, bench, retreat), then picks between `minCount` and `maxCount` of them |
 | `ptcg/belief.py`, `ptcg/agents/search.py`, `ptcg/evaluate.py` | My first search agent: determinized flat Monte-Carlo with UCB1 over candidates, heuristic rollouts and a hand-written evaluation function, using the engine's forward model (`search_begin` / `search_step`) |
-| `ptcg/agents/policy_search.py` | Search driver around a pretrained policy/value network (see Credits): gating on policy uncertainty, top-k candidates, PUCT or uniform allocation with common random numbers, rollout variants, an override margin rule, a time manager, and per-game tracker resets |
+| `ptcg/agents/policy_search.py` | Search driver around a pretrained policy/value network (see Credits): gating on policy uncertainty, top-k candidates, PUCT, uniform or Gumbel root search (sequential halving over shared sampled worlds, batched network calls, blind value head at the leaves), rollout variants, an override margin rule, a time manager, and per-game tracker resets |
 | `ptcg/meta.py` | Opponent-deck prior for determinization: ladder decklists weighted by usage, filtered by how many of the opponent's revealed cards each list contains |
 | `scripts/meta_analysis.py` | Streams a day of Kaggle's ladder replays (1,665 matches, 21 GB unzipped) straight out of the zip and fits Bradley-Terry models |
 | `ptcg/external_worker.py`, `ptcg/agents/external.py` | Runs any public Kaggle agent folder in its own process, loaded exactly the way `kaggle_environments` loads it, so it can be used as a local opponent |
 | `scripts/our_ladder.py`, `scripts/deck_gauntlet.py` | Our ladder results by opponent archetype, the real opponent field, and candidate decks tested against it |
+| `ptcg/seeding.py`, `native/seedrng.c`, `scripts/ab_test.py` | Reproducible local games: the engine draws all randomness from `std::random_device`, so a small macOS library loaded into the match workers swaps in seeded streams (one for the game, one for agents' searches). Matches run in seat-swapped pairs on shared deals, and `ab_test.py` compares a candidate with the baseline on the same deals and stops at a sequential test (SPRT) |
 | `scripts/build_submission.py`, `submission/main.py` | Builds `submission.tar.gz` (main.py + deck.csv at top level) |
-| `tests/` | 15 pytest tests: action legality for every agent, determinizations accepted by the engine, the tarball loading under Kaggle's `exec` loader, and a parity run in the official `kaggle_environments` `cabt` env |
+| `tests/` | 23 pytest tests: action legality for every agent, determinizations accepted by the engine, the tarball loading under Kaggle's `exec` loader, and a parity run in the official `kaggle_environments` `cabt` env |
 
 ## Setup
 
@@ -51,6 +52,7 @@ python scripts/setup_dipam.py
 python scripts/run_match.py heuristic random -n 200                        # N BO3 matches, win rate + 95% CI
 python scripts/run_match.py ps ext --a-kw mode=none --b-kw path=<agent dir> --deck-a decks/<deck>.csv
 python scripts/meta_analysis.py data/external/episodes/*.zip                 # ladder meta tables
+python scripts/ab_test.py --cand-kw '{"new_cards": "<weights>.pt"}' --field 1652a67e=.3,dcf787a1=.12 --dir data/derived/field_1206  # paired A/B + SPRT
 python scripts/build_submission.py --deck decks/<deck>.csv --config '{"agent": "ps", "mode": "none"}' --name sub
 ```
 
@@ -221,7 +223,10 @@ mirror, 40 matches) again tied the policy: 0.53 [0.37, 0.67].
 | + KO guard, Deck A / Deck B | KO-guard replay study | 1022.0 / 1058.5 (2026-10-30) |
 | + KO guard, Deck I / Deck F | section 6 | 865.2 / 910.7 (≈190 episodes each, 2026-10-31) |
 | + KO guard, Deck A / Deck B, resubmitted | ladder result above | 1037.2 / 1041.2 (2026-11-09) |
-| + KO guard, Deck E (one slot, with Deck B) | section 7 | submitted 2026-11-09 |
+| + KO guard, Deck E (one slot, with Deck B) | section 7 | 1104.2, rank 50/795 (2026-11-22) |
+| + KO guard, Dragapult/Blaziken `85438ea4` (replaces Deck B) | Excadrill/Genesect is 19% of the field at 1050+ and Deck E wins 4/81 there; real pilots of this list win 0.84 vs it | 1031.7 (2026-11-29); still 2/37 vs Excadrill, so the deck swap didn't help: our pilot is the problem |
+| + KO guard + imitation-trained new-card rows, Deck E (`bc_rows_e1.pt`; Kaggle deactivated the oldest active submission, Deck E itself, not `85438ea4`) | Playground cards had one shared UNK vector; 1 epoch of behaviour cloning on top-agent replays trains only their rows (old cards bit-identical). Held-out move accuracy 0.604→0.632 (new cards 0.509→0.556); agreement with strong players vs Excadrill 0.466→0.482 | 59233372: 1037.2 on 2026-12-06, 1018.2 on 2026-12-07; 1/61 vs Excadrill; plays the same as Deck E in 335 of 336 paired local slots, so no gain |
+| Deck E resubmitted unchanged (Nov 9 bundle) | the Dec 1 submission had switched Deck E off; a new submission deactivates the oldest active one (`85438ea4`) | submitted 2026-12-07 as 59506865, pending |
 
 Scores were read on 2026-10-20, 44 minutes after submission. Ratings start at μ0 = 600, and σ is still
 large this early, so the gap between the two decks is not yet meaningful. For scale, the top of the

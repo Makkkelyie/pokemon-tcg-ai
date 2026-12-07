@@ -1,0 +1,28 @@
+182 episodes parsed, 2 failed
+
+submission 57811258: match wins / matches by opponent archetype
+   Hydrapple ex / Teal Mask Ogerpon ex            42/94  0.45
+   Alakazam / Kadabra                             10/15  0.67
+   Dragapult ex / Drakloak                        10/14  0.71
+   Mega Lucario ex / Hariyama                      9/11  0.82
+   Dragapult ex / Blaziken ex                      4/8   0.50
+   Mega Kangaskhan ex / Crustle                    6/8   0.75
+   Alakazam / Toucannon                            4/5   0.80
+   Thwackey / Dipplin                              4/5   0.80
+   Lillie’s Clefairy ex / Banette                  3/5   0.60
+   games going first: 139/238 0.58
+   games going second: 110/209 0.53
+
+opponent field (rated >= 0), 182 matches:
+   Hydrapple ex / Teal Mask Ogerpon ex           0.52  most common list b86657f8
+   Alakazam / Kadabra                            0.08  most common list 9294d9d8
+   Dragapult ex / Drakloak                       0.08  most common list 1652a67e
+   Mega Lucario ex / Hariyama                    0.06  most common list ed7c14ba
+   Dragapult ex / Blaziken ex                    0.04  most common list dc058243
+   Mega Kangaskhan ex / Crustle                  0.04  most common list ddd8e246
+   Alakazam / Toucannon                          0.03  most common list e885104d
+   Thwackey / Dipplin                            0.03  most common list 38a4f4b5
+   Lillie’s Clefairy ex / Banette                0.03  most common list 7b85ac47
+   Mega Abomasnow ex / Snover                    0.02  most common list 8c326eba
+   Mega Kangaskhan ex / Latias ex                0.01  most common list 2f0c584d
+   Mega Venusaur ex / Teal Mask Ogerpon ex       0.01  most common list daab869b

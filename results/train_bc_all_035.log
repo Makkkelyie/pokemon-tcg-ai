@@ -1,0 +1,30 @@
+7837 train / 342 val episodes, device mps
+start {"val_ce": 2.8181527279290086, "val_kl": 8.656748963819857e-09, "val_acc": 0.6035245524245477, "ref_acc": 0.6035245524245477, "val_acc_new": 0.5094188192939612, "ref_acc_new": 0.5094188192939612, "n": 149863}
+/Users/kellymao93/Documents/CO-op/Projects/pokemon-tcg-ai/scripts/train_bc.py:207: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /Users/runner/work/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:821.)
+  print(f"step {step} loss {float(loss):.3f} ce {float(ce.mean()):.3f} kl {float(kl.mean()):.3f} "
+step 200 loss 1.386 ce 1.224 kl 0.325 acc 0.629 159s
+step 400 loss 1.080 ce 0.932 kl 0.298 acc 0.734 322s
+step 600 loss 0.985 ce 0.815 kl 0.341 acc 0.703 477s
+step 800 loss 0.976 ce 0.846 kl 0.259 acc 0.699 615s
+step 1000 loss 0.891 ce 0.758 kl 0.267 acc 0.734 754s
+step 1200 loss 0.928 ce 0.748 kl 0.360 acc 0.742 894s
+step 1400 loss 1.070 ce 0.931 kl 0.278 acc 0.688 1035s
+step 1600 loss 1.044 ce 0.880 kl 0.327 acc 0.703 1192s
+step 1800 loss 0.923 ce 0.785 kl 0.275 acc 0.707 1353s
+step 2000 loss 1.148 ce 0.994 kl 0.309 acc 0.684 1498s
+step 2200 loss 0.842 ce 0.689 kl 0.306 acc 0.758 1659s
+step 2400 loss 0.838 ce 0.713 kl 0.250 acc 0.734 1796s
+step 2600 loss 1.032 ce 0.912 kl 0.240 acc 0.699 1950s
+step 2800 loss 0.959 ce 0.797 kl 0.325 acc 0.793 2090s
+step 3000 loss 0.980 ce 0.816 kl 0.328 acc 0.727 2262s
+step 3200 loss 1.093 ce 0.920 kl 0.346 acc 0.699 2423s
+step 3400 loss 0.894 ce 0.727 kl 0.334 acc 0.773 2575s
+step 3600 loss 0.931 ce 0.789 kl 0.285 acc 0.730 2708s
+step 3800 loss 0.896 ce 0.756 kl 0.280 acc 0.734 2840s
+step 4000 loss 0.976 ce 0.840 kl 0.273 acc 0.707 2973s
+step 4200 loss 0.847 ce 0.716 kl 0.261 acc 0.738 3109s
+step 4400 loss 1.048 ce 0.890 kl 0.317 acc 0.695 3255s
+step 4600 loss 0.808 ce 0.659 kl 0.296 acc 0.801 3411s
+epoch 1 {"val_ce": 0.8900592855602387, "val_kl": 0.37039372526810166, "val_acc": 0.6944676137538952, "ref_acc": 0.6035245524245477, "val_acc_new": 0.6561643678556278, "ref_acc_new": 0.5094188192939612, "n": 149863}
+saved data/derived/models/bc_all_035.pt

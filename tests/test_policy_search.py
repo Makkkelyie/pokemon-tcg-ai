@@ -22,6 +22,39 @@ def test_ps_legal_and_searches(deck):
 
 
 @requires_dipam
+def test_gumbel_legal_and_searches(deck):
+    a = make_agent("ps", deck, seed=0, mode="gumbel", k=4, dets=2, sims=8, value="blind")
+    b = make_agent("heuristic", deck, seed=1)
+    r = play_match([LegalityChecker(a), LegalityChecker(b)], bo=1)
+    assert not r.errors, r.errors
+    assert a.stats["searched"] > 0 and a.stats["sims"] > 0
+    assert a.stats["errors"] == 0, a.stats
+
+
+def _fake_gumbel(values, k=4, sims=16, c_scale=1.0):
+    """A PolicySearchAgent whose simulations return a fixed value per action (no engine)."""
+    from ptcg.agents.policy_search import PolicySearchAgent
+    a = PolicySearchAgent.__new__(PolicySearchAgent)
+    a.dets, a.sims, a.c_visit, a.c_scale, a.trace = 4, sims, 50.0, c_scale, []
+    a.stats = {"sims": 0}
+    a._world = lambda obs: (None, None)
+    a._simulate_batch = lambda obs, jobs, me, turn: [values[act] for _, _, act in jobs]
+    return a
+
+
+def test_gumbel_halving_follows_prior_and_value():
+    obs = {"current": {"yourIndex": 0, "turn": 3}}
+    cands, logp = [10, 11, 12, 13], [-0.1, -2.5, -3.0, -4.0]
+    same = _fake_gumbel({c: 0.2 for c in cands})
+    assert same._gumbel(obs, cands, logp) == 10  # no value evidence: the prior's choice
+    better = _fake_gumbel({10: -0.5, 11: 0.5, 12: -0.5, 13: -0.5})
+    assert better._gumbel(obs, cands, logp) == 11  # a clear value gain overrides the prior
+    weak = _fake_gumbel({10: 0.0, 11: 0.05, 12: 0.0, 13: 0.0}, c_scale=0.1)
+    assert weak._gumbel(obs, cands, logp) == 10  # a small gain does not beat a big prior gap
+    assert better.stats["sims"] <= 16 + 4 and better.trace[0]["n"][1] > better.trace[0]["n"][3]
+
+
+@requires_dipam
 def test_ps_policy_only_is_fast(deck):
     a = make_agent("ps", deck, seed=0, mode="none")
     r = play_match([a, make_agent("random", deck, seed=1)])
@@ -40,6 +73,27 @@ def test_ko_guard_replaces_end_only_with_a_ko(deck):
     a._attack_kos = lambda o, i: False
     assert a._guard_ko(obs, [2]) == [2]
     assert a.stats["ko_guard"] == 1
+
+
+@requires_dipam
+def test_discard_guard_keeps_the_only_evolution_card(deck):
+    from ptcg.cards import card_db
+    db = card_db()
+    dpx, dreepy, energy = (db.by_name[n][0] for n in ("Dragapult ex", "Dreepy", "Basic {P} Energy"))
+    hand = [{"id": dpx}, {"id": energy}, {"id": energy}, {"id": dreepy}]
+    me = {"active": [{"id": dreepy, "hp": 70, "maxHp": 70, "energies": []}], "bench": [], "benchMax": 5,
+          "hand": hand, "discard": [], "prize": [None] * 6}
+    opp = {"active": [], "bench": [], "benchMax": 5, "hand": None, "discard": [], "prize": [None] * 6}
+    sel = {"type": 1, "context": 8, "minCount": 2, "maxCount": 2,
+           "option": [{"type": 3, "area": 2, "index": i, "playerIndex": 0} for i in range(4)]}
+    obs = {"current": {"yourIndex": 0, "players": [me, opp]}, "select": sel}
+    a = make_agent("ps", deck, seed=0, mode="none", discard_guard=True)
+    out = a._guard_discard(obs, [0, 3])
+    assert 0 not in out and sorted(out) != [0, 3] and len(out) == 2
+    assert a._guard_discard(obs, [1, 2]) == [1, 2]  # nothing protected was chosen
+    me["bench"] = [{"id": dpx, "hp": 320, "maxHp": 320, "energies": []}]  # line in play: no protection
+    assert a._guard_discard(obs, [0, 3]) == [0, 3]
+    assert a.stats["discard_guard"] == 1
 
 
 @requires_dipam

@@ -1,0 +1,51 @@
+1284 episodes parsed, 0 failed
+
+submission 58795473: match wins / matches by opponent archetype
+   Dragapult ex / Drakloak                        58/143 0.41
+   Alakazam / Kadabra                            104/133 0.78
+   Mega Lopunny ex / Mega Froslass ex             33/77  0.43
+   Thwackey / Dipplin                             55/71  0.77
+   Dragapult ex / Blaziken ex                     18/47  0.38
+   Mega Excadrill ex / Genesect ex                 2/37  0.05
+   Mega Kangaskhan ex / Crustle                   16/27  0.59
+   Hydrapple ex / Teal Mask Ogerpon ex            12/23  0.52
+   Alakazam / Toucannon                            6/9   0.67
+   Mega Lucario ex / Hariyama                      7/8   0.88
+   Mega Lopunny ex / Dudunsparce                   4/7   0.57
+   Lillie’s Clefairy ex / Banette                  1/7   0.14
+   Mega Kangaskhan ex / Teal Mask Ogerpon ex       2/6   0.33
+   games going first: 437/749 0.58
+   games going second: 372/757 0.49
+
+submission 58161901: match wins / matches by opponent archetype
+   Dragapult ex / Drakloak                        91/187 0.49
+   Mega Lopunny ex / Mega Froslass ex             58/102 0.57
+   Alakazam / Kadabra                             78/94  0.83
+   Mega Excadrill ex / Genesect ex                 2/59  0.03
+   Dragapult ex / Blaziken ex                     29/51  0.57
+   Thwackey / Dipplin                             35/43  0.81
+   Mega Kangaskhan ex / Crustle                   21/26  0.81
+   Hydrapple ex / Teal Mask Ogerpon ex             8/17  0.47
+   Lillie’s Clefairy ex / Banette                  5/14  0.36
+   Mega Lopunny ex / Dudunsparce                   5/13  0.38
+   Mega Lucario ex / Hariyama                      6/11  0.55
+   Alakazam / Toucannon                            8/10  0.80
+   Mega Abomasnow ex / Snover                      5/9   0.56
+   Mega Kangaskhan ex / Teal Mask Ogerpon ex       4/8   0.50
+   Mega Lopunny ex / Cornerstone Mask Ogerpon ex   4/8   0.50
+   games going first: 466/818 0.57
+   games going second: 414/810 0.51
+
+opponent field (rated >= 0), 1284 matches:
+   Dragapult ex / Drakloak                       0.26  most common list 1652a67e
+   Alakazam / Kadabra                            0.18  most common list f23b6ed6
+   Mega Lopunny ex / Mega Froslass ex            0.14  most common list 5b3c6b0f
+   Thwackey / Dipplin                            0.09  most common list 38a4f4b5
+   Dragapult ex / Blaziken ex                    0.08  most common list dc058243
+   Mega Excadrill ex / Genesect ex               0.07  most common list dcf787a1
+   Mega Kangaskhan ex / Crustle                  0.04  most common list ddd8e246
+   Hydrapple ex / Teal Mask Ogerpon ex           0.03  most common list b86657f8
+   Lillie’s Clefairy ex / Banette                0.02  most common list 7b85ac47
+   Mega Lopunny ex / Dudunsparce                 0.02  most common list e6a5699b
+   Alakazam / Toucannon                          0.01  most common list 456c02c8
+   Mega Lucario ex / Hariyama                    0.01  most common list a83311a9

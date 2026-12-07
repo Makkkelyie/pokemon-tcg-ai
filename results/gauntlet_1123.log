@@ -1,0 +1,12 @@
+{'cand': '88b26ef7', 'opp': '1652a67e', 'n': 24, 'score': 0.3333333333333333, 'game': 0.40625, 'errors': 0, 's': 47}
+{'cand': '88b26ef7', 'opp': '5b3c6b0f', 'n': 24, 'score': 0.20833333333333334, 'game': 0.30357142857142855, 'errors': 0, 's': 41}
+{'cand': '88b26ef7', 'opp': 'b86657f8', 'n': 24, 'score': 0.5, 'game': 0.5172413793103449, 'errors': 0, 's': 39}
+== 88b26ef7: share-weighted match score 0.326
+{'cand': '85438ea4', 'opp': '1652a67e', 'n': 24, 'score': 0.375, 'game': 0.3620689655172414, 'errors': 0, 's': 42}
+{'cand': '85438ea4', 'opp': '5b3c6b0f', 'n': 24, 'score': 0.5416666666666666, 'game': 0.5166666666666667, 'errors': 0, 's': 44}
+{'cand': '85438ea4', 'opp': 'b86657f8', 'n': 24, 'score': 0.4583333333333333, 'game': 0.45901639344262296, 'errors': 0, 's': 35}
+== 85438ea4: share-weighted match score 0.449
+{'cand': 'dc058243', 'opp': '1652a67e', 'n': 24, 'score': 0.4583333333333333, 'game': 0.5, 'errors': 0, 's': 40}
+{'cand': 'dc058243', 'opp': '5b3c6b0f', 'n': 24, 'score': 0.16666666666666666, 'game': 0.2631578947368421, 'errors': 0, 's': 181}
+{'cand': 'dc058243', 'opp': 'b86657f8', 'n': 24, 'score': 0.5, 'game': 0.4918032786885246, 'errors': 0, 's': 74}
+== dc058243: share-weighted match score 0.369

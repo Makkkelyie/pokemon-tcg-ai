@@ -18,7 +18,7 @@ sys.path.insert(0, ROOT)
 from ptcg.engine import cg_dir, default_deck_path, load_deck  # noqa: E402
 
 RUNTIME_MODULES = [
-    "__init__.py", "engine.py", "cards.py", "state.py", "belief.py", "evaluate.py", "search_api.py", "meta.py",
+    "__init__.py", "engine.py", "cards.py", "state.py", "belief.py", "evaluate.py", "search_api.py", "meta.py", "newcards.py",
     "agents/__init__.py", "agents/base.py", "agents/heuristic.py", "agents/search.py", "agents/policy_search.py",
 ]
 DIPAM_DIR = os.path.join(ROOT, "data", "vendor", "dipam")  # scripts/setup_dipam.py
@@ -49,6 +49,11 @@ def build(deck_path, config, out_dir=os.path.join(ROOT, "build"), name="submissi
         shutil.copy(os.path.join(DIPAM_DIR, "LICENSE"), os.path.join(sub, "LICENSE-dipam"))
         if config.get("guess", "meta") == "meta" and os.path.isdir(META_DIR):
             shutil.copytree(META_DIR, os.path.join(sub, "guess_pool"))
+        nc = config.get("new_cards")
+        if isinstance(nc, str) and nc.endswith(".pt"):  # fine-tuned weights ship next to model.pt
+            src = nc if os.path.isabs(nc) else os.path.join(ROOT, nc)
+            shutil.copy(src, os.path.join(sub, os.path.basename(nc)))
+            config = {**config, "new_cards": os.path.basename(nc)}
     with open(os.path.join(ROOT, "submission", "main.py")) as f:
         main = f.read()
     main = main.replace("_CONFIG = {}", f"_CONFIG = {json.dumps(config, sort_keys=True)}", 1)
