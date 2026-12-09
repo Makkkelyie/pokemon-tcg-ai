@@ -1,0 +1,7 @@
+dc_pilot vs DeckE plain        0.300 [0.181, 0.454] games 0.385 errors 0
+dc_pilot vs DeckE bc_rows_e1   0.300 [0.181, 0.454] games 0.385 errors 0
+dc_pilot vs dc058243 base      0.450 [0.307, 0.602] games 0.476 errors 0
+dc_pilot vs 7b85ac47 base      0.975 [0.871, 0.996] games 0.975 errors 0
+dc_pilot vs 5b3c6b0f base      0.200 [0.105, 0.348] games 0.247 errors 0
+dc_pilot vs ddd8e246 base      0.500 [0.352, 0.648] games 0.476 errors 0
+dc_pilot vs a83311a9 base      0.400 [0.263, 0.554] games 0.414 errors 0

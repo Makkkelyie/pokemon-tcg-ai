@@ -80,13 +80,16 @@ def remap_targets(rows, target):
     return t, keep
 
 
-def stream(files, batch, buf_files, rng, keys=("rows", "target", "newv", "ctx")):
+def stream(files, batch, buf_files, rng, keys=("rows", "target", "newv", "ctx"), winners_only=False):
     """Shuffled batches from a buffer of buf_files episodes at a time."""
     files = list(files)
     rng.shuffle(files)
     for i in range(0, len(files), buf_files):
         parts = [np.load(f) for f in files[i:i + buf_files]]
-        data = {k: np.concatenate([p[k] for p in parts]) for k in keys}
+        data = {k: np.concatenate([p[k] for p in parts]) for k in keys + (("win",) if winners_only else ())}
+        if winners_only:
+            w = data.pop("win")
+            data = {k: v[w] for k, v in data.items()}
         t, keep = remap_targets(data["rows"], data["target"])
         data["target"] = t
         data = {k: v[keep] for k, v in data.items()}
@@ -112,6 +115,8 @@ def main():
     ap.add_argument("--device", default="mps")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--max-steps", type=int, default=0)
+    ap.add_argument("--init", help="start from these fine-tuned weights (also the KL reference)")
+    ap.add_argument("--winners-only", action="store_true", help="train only on decisions of the seat that won")
     a = ap.parse_args()
 
     import copy
@@ -127,7 +132,7 @@ def main():
     train = [f for f in files if not is_val(f, a.val_frac)]
     print(f"{len(train)} train / {len(val)} val episodes, device {dev}", flush=True)
 
-    pol = load_policy().to(dev)
+    pol = load_policy(a.init).to(dev)
     ref = copy.deepcopy(pol).to(dev).eval()
     for p in ref.parameters():
         p.requires_grad_(False)
@@ -172,7 +177,7 @@ def main():
         pol.eval()
         tot = {"n": 0, "ce": 0.0, "acc": 0.0, "ref": 0.0, "kl": 0.0, "n_new": 0, "acc_new": 0.0, "ref_new": 0.0}
         with torch.no_grad():
-            for b in stream(val, 512, 200, random.Random(1)):
+            for b in stream(val, 512, 200, random.Random(1), winners_only=a.winners_only):
                 ce, kl, acc, ref_acc = step_loss(b, False)
                 nv = torch.from_numpy(b["newv"]).to(dev)
                 tot["n"] += len(acc)
@@ -195,7 +200,7 @@ def main():
         use = train if ep < int(a.epochs) or a.epochs == int(a.epochs) else \
             train[: int(len(train) * (a.epochs - int(a.epochs)))]
         pol.train()
-        for b in stream(use, a.batch, a.buf_files, rng):
+        for b in stream(use, a.batch, a.buf_files, rng, winners_only=a.winners_only):
             ce, kl, acc, _ = step_loss(b, True)
             loss = ce.mean() + a.kl * kl.mean()
             opt.zero_grad(set_to_none=True)

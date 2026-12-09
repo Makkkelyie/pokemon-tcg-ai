@@ -1,0 +1,17 @@
+  28 slots  cand 0.500  base 0.643  diff -0.143 [-0.384, +0.098]  discordant 0.43  LLR -0.56 (-2.94, 2.94)  684s
+  56 slots  cand 0.554  base 0.696  diff -0.143 [-0.312, +0.026]  discordant 0.43  LLR -1.13 (-2.94, 2.94)  1334s
+  84 slots  cand 0.571  base 0.679  diff -0.107 [-0.240, +0.026]  discordant 0.39  LLR -1.44 (-2.94, 2.94)  2159s
+ 112 slots  cand 0.598  base 0.661  diff -0.062 [-0.180, +0.055]  discordant 0.40  LLR -1.22 (-2.94, 2.94)  2978s
+ 140 slots  cand 0.636  base 0.664  diff -0.029 [-0.132, +0.075]  discordant 0.39  LLR -0.97 (-2.94, 2.94)  3746s
+ 168 slots  cand 0.625  base 0.643  diff -0.018 [-0.112, +0.076]  discordant 0.39  LLR -0.93 (-2.94, 2.94)  4551s
+ 196 slots  cand 0.612  base 0.633  diff -0.020 [-0.103, +0.062]  discordant 0.35  LLR -1.28 (-2.94, 2.94)  5309s
+ 224 slots  cand 0.621  base 0.643  diff -0.022 [-0.098, +0.054]  discordant 0.33  LLR -1.58 (-2.94, 2.94)  5986s
+ 252 slots  cand 0.607  base 0.643  diff -0.036 [-0.109, +0.038]  discordant 0.35  LLR -2.17 (-2.94, 2.94)  6741s
+ 280 slots  cand 0.607  base 0.632  diff -0.025 [-0.095, +0.045]  discordant 0.35  LLR -1.98 (-2.94, 2.94)  7361s
+ 308 slots  cand 0.614  base 0.630  diff -0.016 [-0.083, +0.050]  discordant 0.35  LLR -1.79 (-2.94, 2.94)  8126s
+ 336 slots  cand 0.619  base 0.622  diff -0.003 [-0.066, +0.060]  discordant 0.34  LLR -1.37 (-2.94, 2.94)  8937s
+ 364 slots  cand 0.615  base 0.621  diff -0.005 [-0.065, +0.054]  discordant 0.33  LLR -1.68 (-2.94, 2.94)  9779s
+ 392 slots  cand 0.612  base 0.620  diff -0.008 [-0.065, +0.049]  discordant 0.33  LLR -1.94 (-2.94, 2.94)  10608s
+ 420 slots  cand 0.619  base 0.614  diff +0.005 [-0.050, +0.060]  discordant 0.33  LLR -1.29 (-2.94, 2.94)  11479s
+/opt/homebrew/Cellar/python@3.13/3.13.11/Frameworks/Python.framework/Versions/3.13/lib/python3.13/multiprocessing/resource_tracker.py:400: UserWarning: resource_tracker: There appear to be 6 leaked semaphore objects to clean up at shutdown: {'/mp-qpn134m2', '/mp-eyulksrc', '/mp-bdmkaitb', '/mp-tdv_j_y6', '/mp-jcwssf9g', '/mp-hrlxiyud'}
+  warnings.warn(

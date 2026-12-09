@@ -1,0 +1,18 @@
+1815 train / 81 val episodes, device mps
+start {"val_ce": 2.3116030008875734, "val_kl": 1.3785325783804183e-08, "val_acc": 0.5226671531515096, "ref_acc": 0.5226671531515096, "val_acc_new": 0.5234911966858111, "ref_acc_new": 0.5234911966858111, "n": 10963}
+/Users/kellymao93/Documents/CO-op/Projects/pokemon-tcg-ai/scripts/train_bc.py:212: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /Users/runner/work/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:821.)
+  print(f"step {step} loss {float(loss):.3f} ce {float(ce.mean()):.3f} kl {float(kl.mean()):.3f} "
+step 200 loss 1.009 ce 0.949 kl 0.599 acc 0.656 124s
+step 400 loss 0.846 ce 0.779 kl 0.668 acc 0.742 261s
+step 600 loss 0.926 ce 0.853 kl 0.723 acc 0.723 386s
+step 800 loss 0.922 ce 0.850 kl 0.723 acc 0.680 513s
+step 1000 loss 0.892 ce 0.807 kl 0.857 acc 0.730 636s
+epoch 1 {"val_ce": 0.7916288660312671, "val_kl": 0.8003130962104245, "val_acc": 0.7269907871932865, "ref_acc": 0.5226671531515096, "val_acc_new": 0.7245080500894454, "ref_acc_new": 0.5234911966858111, "n": 10963}
+step 1200 loss 0.846 ce 0.760 kl 0.856 acc 0.754 777s
+step 1400 loss 0.796 ce 0.727 kl 0.695 acc 0.742 906s
+step 1600 loss 0.711 ce 0.622 kl 0.896 acc 0.781 1042s
+step 1800 loss 0.833 ce 0.747 kl 0.863 acc 0.754 1173s
+step 2000 loss 0.750 ce 0.660 kl 0.906 acc 0.789 1301s
+epoch 2 {"val_ce": 0.728321867746821, "val_kl": 0.8138314716617828, "val_acc": 0.7578217641156618, "ref_acc": 0.5226671531515096, "val_acc_new": 0.7555785707560493, "ref_acc_new": 0.5234911966858111, "n": 10963}
+saved data/derived/models/exc_pilot_e2.pt

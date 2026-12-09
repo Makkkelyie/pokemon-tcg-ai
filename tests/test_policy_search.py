@@ -144,3 +144,36 @@ print('LOADED')
 """
     out = subprocess.run([sys.executable, "-I", "-c", code], cwd=str(tmp_path), capture_output=True, text=True)
     assert "LOADED" in out.stdout, out.stderr[-3000:]
+
+
+def test_switch_net_on_opponent_trigger_card():
+    """The specialist takes over once the opponent shows a trigger card, and resets per match."""
+    from ptcg.agents.policy_search import PolicySearchAgent
+    a = PolicySearchAgent.__new__(PolicySearchAgent)
+    base, spec = object(), object()
+    a.base_net, a.switch_net = base, spec
+    a.net = base
+    a.switch_cards, a.stats = frozenset({1406}), {"switched": 0}
+    a._reset_game_state = lambda: None
+
+    def obs(mine, theirs):
+        return {"current": {"yourIndex": 0, "players": [{"active": [{"id": mine}]}, {"bench": [{"id": theirs}]}]}}
+
+    a._maybe_switch(obs(1406, 5))  # our own copy does not count
+    assert a.net is base
+    a._maybe_switch(obs(5, 1406))
+    assert a.net is spec and a.stats["switched"] == 1
+    a._maybe_switch(obs(5, 7))  # stays switched for the rest of the match
+    assert a.net is spec and a.stats["switched"] == 1
+    a.new_match()
+    assert a.net is base
+
+
+@requires_dipam
+def test_switch_net_plays_legally(deck):
+    a = make_agent("ps", deck, seed=0, mode="none", switch_net="data/derived/models/bc_rows_e1.pt",
+                   switch_cards=list(deck))  # opponent plays the same deck, so it switches early
+    b = make_agent("heuristic", deck, seed=1)
+    r = play_match([LegalityChecker(a), LegalityChecker(b)], bo=1)
+    assert not r.errors, r.errors
+    assert a.stats["switched"] == 1 and a.net is a.switch_net

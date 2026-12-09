@@ -43,7 +43,7 @@ def _visible_new(obs):
     return False
 
 
-def encode_episode(ep):
+def encode_episode(ep, need=None):
     from ptcg.agents.policy_search import _import_dipam
     from replay_trace import decisions
     _, InfoTracker, *_ = _import_dipam()
@@ -56,6 +56,8 @@ def encode_episode(ep):
     for seat in (0, 1):
         deck = ep["steps"][1][seat].get("action")
         if not isinstance(deck, list) or len(deck) != 60:
+            continue
+        if need is not None and need not in deck:  # --seat-deck-has: only seats playing that card
             continue
         won = (rewards[seat] or 0) > (rewards[1 - seat] or 0)
         tracker, rnd, forced_run = None, None, 0
@@ -99,7 +101,7 @@ def encode_episode(ep):
 
 
 def _job(args):
-    src, name, out_dir = args
+    src, name, out_dir, need = args
     dest = os.path.join(out_dir, name.replace(".json", ".npz"))
     if os.path.exists(dest):
         return name, "cached"
@@ -109,7 +111,7 @@ def _job(args):
                 ep = json.loads(z.read(name))
         else:
             ep = json.load(open(os.path.join(src, name)))
-        d = encode_episode(ep)
+        d = encode_episode(ep, need)
     except Exception as e:  # one bad replay should not stop the rest
         return name, f"error {e!r}"
     if d is None:
@@ -126,6 +128,7 @@ def main():
     ap.add_argument("--only", help="JSON list of episode ids to keep")
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--workers", type=int, default=6)
+    ap.add_argument("--seat-deck-has", type=int, help="keep only the seats whose deck contains this card id")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     skip = set()
@@ -142,7 +145,7 @@ def main():
         for n in names:
             if n.endswith(".json") and n not in skip and n not in seen and (only is None or n in only):
                 seen.add(n)
-                jobs.append((src, n, a.out))
+                jobs.append((src, n, a.out, a.seat_deck_has))
     if a.limit:
         jobs = jobs[: a.limit]
     print(f"{len(jobs)} episodes ({len(skip)} excluded)", flush=True)

@@ -1,0 +1,74 @@
+== E gumbel
+ext_dcf787a1_excpilot    Deck E match score 0.125 [0.055, 0.261]  games 0.265  n 40  errors 0
+== E bc_rows_e1
+multiprocessing.pool.RemoteTraceback: 
+"""
+Traceback (most recent call last):
+  File "/opt/homebrew/Cellar/python@3.13/3.13.11/Frameworks/Python.framework/Versions/3.13/lib/python3.13/multiprocessing/pool.py", line 125, in worker
+    result = (True, func(*args, **kwds))
+                    ~~~~^^^^^^^^^^^^^^^
+  File "/Users/kellymao93/Documents/CO-op/Projects/pokemon-tcg-ai/scripts/../ptcg/match.py", line 169, in _run_one
+    ag_a, ag_b = a.build(seed * 2), b.build(seed * 2 + 1)
+                 ~~~~~~~^^^^^^^^^^
+  File "/Users/kellymao93/Documents/CO-op/Projects/pokemon-tcg-ai/scripts/../ptcg/match.py", line 157, in build
+    return make_agent(self.name, load_deck(self.deck_path), seed=seed, **self.kwargs)
+  File "/Users/kellymao93/Documents/CO-op/Projects/pokemon-tcg-ai/scripts/../ptcg/agents/__init__.py", line 21, in make_agent
+    return REGISTRY[name](deck, seed=seed, **kwargs)
+           ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/kellymao93/Documents/CO-op/Projects/pokemon-tcg-ai/scripts/../ptcg/agents/policy_search.py", line 105, in __init__
+    load_finetuned(_NET_CACHE[key].policy, path)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/kellymao93/Documents/CO-op/Projects/pokemon-tcg-ai/scripts/../ptcg/newcards.py", line 274, in load_finetuned
+    policy.load_state_dict(torch.load(path, map_location="cpu"))
+                           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/kellymao93/Documents/CO-op/Projects/pokemon-tcg-ai/.venv/lib/python3.13/site-packages/torch/serialization.py", line 1565, in load
+    with _open_file_like(f, "rb") as opened_file:
+         ~~~~~~~~~~~~~~~^^^^^^^^^
+  File "/Users/kellymao93/Documents/CO-op/Projects/pokemon-tcg-ai/.venv/lib/python3.13/site-packages/torch/serialization.py", line 795, in _open_file_like
+    return _open_file(name_or_buffer, mode)
+  File "/Users/kellymao93/Documents/CO-op/Projects/pokemon-tcg-ai/.venv/lib/python3.13/site-packages/torch/serialization.py", line 776, in __init__
+    super().__init__(open(name, mode))  # noqa: SIM115
+                     ~~~~^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/Users/kellymao93/Documents/CO-op/Projects/pokemon-tcg-ai/bc_rows_e1.pt'
+"""
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/Users/kellymao93/Documents/CO-op/Projects/pokemon-tcg-ai/scripts/exc_pilot_check.py", line 38, in <module>
+    main()
+    ~~~~^^
+  File "/Users/kellymao93/Documents/CO-op/Projects/pokemon-tcg-ai/scripts/exc_pilot_check.py", line 29, in main
+    s = run_matches(me, AgentSpec("ext", a.deck, {"path": p}), a.n, workers=a.workers, seed=a.seed,
+                    progress=lambda rows: seen.__setitem__(slice(None), rows))
+  File "/Users/kellymao93/Documents/CO-op/Projects/pokemon-tcg-ai/scripts/../ptcg/match.py", line 234, in run_matches
+    for r in pool.imap_unordered(_run_one, tasks):
+             ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.13/3.13.11/Frameworks/Python.framework/Versions/3.13/lib/python3.13/multiprocessing/pool.py", line 873, in next
+    raise value
+FileNotFoundError: [Errno 2] No such file or directory: '/Users/kellymao93/Documents/CO-op/Projects/pokemon-tcg-ai/bc_rows_e1.pt'
+== Excadrill mirror exc_pilot_e2
+ext_dcf787a1_excpilot    Deck E match score 0.500 [0.352, 0.648]  games 0.500  n 40  errors 0
+== deck 38a4f4b5 base
+ext_dcf787a1_excpilot    Deck E match score 0.350 [0.181, 0.567]  games 0.404  n 20  errors 0
+== deck 58783444 base
+ext_dcf787a1_excpilot    Deck E match score 0.500 [0.299, 0.701]  games 0.490  n 20  errors 0
+== deck 5b3c6b0f base
+ext_dcf787a1_excpilot    Deck E match score 0.150 [0.052, 0.360]  games 0.302  n 20  errors 0
+== deck 7b85ac47 base
+ext_dcf787a1_excpilot    Deck E match score 0.000 [0.000, 0.161]  games 0.000  n 20  errors 0
+== deck 9abfe3f0 base
+ext_dcf787a1_excpilot    Deck E match score 0.050 [0.009, 0.236]  games 0.240  n 20  errors 0
+== deck a83311a9 base
+ext_dcf787a1_excpilot    Deck E match score 0.550 [0.342, 0.742]  games 0.565  n 20  errors 0
+== deck b86657f8 base
+ext_dcf787a1_excpilot    Deck E match score 0.500 [0.299, 0.701]  games 0.519  n 20  errors 0
+== deck dc058243 base
+ext_dcf787a1_excpilot    Deck E match score 0.100 [0.028, 0.301]  games 0.178  n 20  errors 0
+== deck ddd8e246 base
+ext_dcf787a1_excpilot    Deck E match score 0.500 [0.299, 0.701]  games 0.532  n 20  errors 0
+== deck f23b6ed6 base
+ext_dcf787a1_excpilot    Deck E match score 0.400 [0.219, 0.613]  games 0.400  n 20  errors 0
+DONE
+== E bc_rows_e1 (rerun)
+ext_dcf787a1_excpilot    Deck E match score 0.075 [0.026, 0.199]  games 0.183  n 40  errors 0

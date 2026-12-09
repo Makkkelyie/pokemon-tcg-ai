@@ -76,6 +76,31 @@ def _import_dipam():
 
 
 _NET_CACHE = {}
+EXCADRILL_IDS = (82, 527, 1406)  # Excadrill, Excadrill ex, Mega Excadrill ex
+
+
+def _load_net(SearchAgent, base, new_cards):
+    """One shared network per (vendor dir, new_cards) setting."""
+    key = (base, new_cards if isinstance(new_cards, str) else bool(new_cards))
+    if key not in _NET_CACHE:
+        from ..newcards import extend_model, original_limits, widen_unpatched
+        with original_limits():
+            _NET_CACHE[key] = SearchAgent(os.path.join(base, "model.pt"), os.path.join(base, "deck.csv"),
+                                          cfg=None, seed=0, device="cpu", data_dir=base, temp=0.0)
+        if isinstance(new_cards, str) and new_cards.endswith(".pt"):  # fine-tuned (scripts/train_bc.py)
+            from ..newcards import load_finetuned
+            path = new_cards if os.path.isabs(new_cards) else os.path.join(base, new_cards)
+            if not os.path.exists(path):
+                path = os.path.join(REPO_ROOT, new_cards)
+            load_finetuned(_NET_CACHE[key].policy, path)
+        elif new_cards in ("alias", "alias_same"):  # new card = its proxy old card (ptcg/newcards.py)
+            from ..newcards import alias_model
+            alias_model(_NET_CACHE[key].policy, same_name_only=new_cards == "alias_same")
+        elif new_cards:  # real features for Playground cards instead of one UNK row (ptcg/newcards.py)
+            extend_model(_NET_CACHE[key].policy)
+        else:  # same outputs as before; only safe to share a process with a patched model
+            widen_unpatched(_NET_CACHE[key].policy)
+    return _NET_CACHE[key]
 
 
 class PolicySearchAgent(Agent):
@@ -85,32 +110,17 @@ class PolicySearchAgent(Agent):
                  rollout="greedy", max_steps=60, c_puct=1.5, margin=0.0, min_visits=2, max_sims=64,
                  guess="meta", time_frac=0.04, reserve=60.0, threads=2, play_temp=0.0, ko_guard=True,
                  ko_worlds=2, discard_guard=False, new_cards=False, sims=16, c_visit=50.0, c_scale=0.1,
-                 value="oracle"):
+                 value="oracle", switch_net=None, switch_cards=EXCADRILL_IDS):
         super().__init__(deck, seed)
         (SearchAgent, self.InfoTracker, self.sbegin, self.sstep, self.send, base) = _import_dipam()
         import torch
         self.torch = torch
         torch.set_num_threads(int(threads))
-        key = (base, new_cards if isinstance(new_cards, str) else bool(new_cards))
-        if key not in _NET_CACHE:
-            from ..newcards import extend_model, original_limits, widen_unpatched
-            with original_limits():
-                _NET_CACHE[key] = SearchAgent(os.path.join(base, "model.pt"), os.path.join(base, "deck.csv"),
-                                              cfg=None, seed=0, device="cpu", data_dir=base, temp=0.0)
-            if isinstance(new_cards, str) and new_cards.endswith(".pt"):  # fine-tuned (scripts/train_bc.py)
-                from ..newcards import load_finetuned
-                path = new_cards if os.path.isabs(new_cards) else os.path.join(base, new_cards)
-                if not os.path.exists(path):
-                    path = os.path.join(REPO_ROOT, new_cards)
-                load_finetuned(_NET_CACHE[key].policy, path)
-            elif new_cards in ("alias", "alias_same"):  # new card = its proxy old card (ptcg/newcards.py)
-                from ..newcards import alias_model
-                alias_model(_NET_CACHE[key].policy, same_name_only=new_cards == "alias_same")
-            elif new_cards:  # real features for Playground cards instead of one UNK row (ptcg/newcards.py)
-                extend_model(_NET_CACHE[key].policy)
-            else:  # same outputs as before; only safe to share a process with a patched model
-                widen_unpatched(_NET_CACHE[key].policy)
-        self.net = _NET_CACHE[key]
+        self.net = self.base_net = _load_net(SearchAgent, base, new_cards)
+        # `switch_net`: weights to play with once the opponent has shown one of `switch_cards`
+        # (default: the Excadrill line); `None` keeps one network all match.
+        self.switch_net = _load_net(SearchAgent, base, switch_net) if switch_net else None
+        self.switch_cards = frozenset(int(c) for c in switch_cards)
         self.mode = mode
         self.budget = float(budget)
         self.k = int(k)
@@ -137,7 +147,7 @@ class PolicySearchAgent(Agent):
         self.trace = None  # set to a list to record each Gumbel search (diagnostics)
         self.pool = self._load_pool() if guess == "meta" else None
         self.stats = {"decisions": 0, "searched": 0, "overrides": 0, "sims": 0, "errors": 0, "ko_guard": 0,
-                      "discard_guard": 0}
+                      "discard_guard": 0, "switched": 0}
         self._reset_game_state()
 
     # ---------------------------------------------------------------- setup
@@ -152,6 +162,23 @@ class PolicySearchAgent(Agent):
 
     def new_match(self):
         self._reset_game_state()
+        self.net = self.base_net  # the opponent of a new match is unknown again
+
+    def _maybe_switch(self, obs):
+        """Swap to `switch_net` for the rest of the match once the opponent shows a trigger card."""
+        if self.switch_net is None or self.net is self.switch_net:
+            return
+        cur = obs["current"]
+        me = cur.get("yourIndex", 0)
+        for i, p in enumerate(cur.get("players") or []):
+            if i == me:
+                continue
+            for zone in ("active", "bench", "discard", "hand"):
+                for c in p.get(zone) or []:
+                    if c and c.get("id") in self.switch_cards:
+                        self.net = self.switch_net
+                        self.stats["switched"] += 1
+                        return
 
     def _bind_net(self):
         """The cached network object is shared; point its per-agent state at ours."""
@@ -179,6 +206,7 @@ class PolicySearchAgent(Agent):
             self.round = cur.get("round")
             self.tracker = self.InfoTracker(self.deck)
             self.forced_run = 0
+        self._maybe_switch(obs)
         self._bind_net()
         net = self.net
         self.tracker.update(obs)

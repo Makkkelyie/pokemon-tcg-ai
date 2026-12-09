@@ -32,7 +32,7 @@ budgets I tried.
 | `scripts/our_ladder.py`, `scripts/deck_gauntlet.py` | Our ladder results by opponent archetype, the real opponent field, and candidate decks tested against it |
 | `ptcg/seeding.py`, `native/seedrng.c`, `scripts/ab_test.py` | Reproducible local games: the engine draws all randomness from `std::random_device`, so a small macOS library loaded into the match workers swaps in seeded streams (one for the game, one for agents' searches). Matches run in seat-swapped pairs on shared deals, and `ab_test.py` compares a candidate with the baseline on the same deals and stops at a sequential test (SPRT) |
 | `scripts/build_submission.py`, `submission/main.py` | Builds `submission.tar.gz` (main.py + deck.csv at top level) |
-| `tests/` | 23 pytest tests: action legality for every agent, determinizations accepted by the engine, the tarball loading under Kaggle's `exec` loader, and a parity run in the official `kaggle_environments` `cabt` env |
+| `tests/` | 25 pytest tests: action legality for every agent, determinizations accepted by the engine, the tarball loading under Kaggle's `exec` loader, and a parity run in the official `kaggle_environments` `cabt` env |
 
 ## Setup
 
@@ -214,6 +214,92 @@ submitted in **one** slot. Deck B stays active, so the team score can't fall bel
 A search with five times the earlier budget (1.5 s, greedy rollouts to the end of the turn, Deck B
 mirror, 40 matches) again tied the policy: 0.53 [0.37, 0.67].
 
+### 8. Root search again, on paired and reproducible games (2026-12-07/08)
+
+Section 3 could not separate search from the policy because its intervals were ±10 points. With
+seeded, paired games (`scripts/ab_test.py`) I tried again with a Gumbel root search: sequential
+halving over 4 candidates and 4 shared sampled worlds, 16 simulations, leaves scored by the blind
+value head. On 5,672 local positions that head predicted the game result better than the oracle head
+the old search used (AUC 0.883 vs 0.873; 0.724 vs 0.655 in turns 0–3). Opponents are weighted by
+their share of our ladder field. Each test plays 600 (opponent, deal, seat) slots.
+
+| Setting | Deals | Search | Policy | Difference [95% CI] |
+|---|---|---|---:|---|
+| c_scale 1.0 | seed 2 | 0.665 | 0.633 | +0.032 [−0.008, +0.072] |
+| c_scale 3.0 | seed 2 | 0.670 | 0.633 | +0.037 [−0.007, +0.081] |
+| c_scale 3.0 | seed 3 (420 slots, stopped) | 0.619 | 0.614 | +0.005 [−0.050, +0.060] |
+
+The gain on the first deals did not repeat on new deals, so search stays off. The policy is very sure
+of itself (top move above 0.9 in 59% of decisions) and the value head rarely separates its top two
+moves (median gap 0).
+
+I also tried the public new-card rows of busyaprime's v3 agent (text-predicted card, attack and skill
+rows; every other weight is identical to ours). Excadrill piloted by that network still lost 40 of 40
+matches to Deck E locally, and it matched strong players' moves against Excadrill slightly less often
+than our network (0.461 vs 0.466; our own trained rows: 0.482). It does not make the local Excadrill
+opponent realistic, so the Excadrill matchup still has to be judged from ladder replays.
+
+### 9. A realistic local Excadrill opponent (2026-12-08)
+
+Every local test above scored Deck E's worst ladder matchup at 1.00, because our own network
+pilots the opposing Excadrill deck and does not know how to play it. I trained a specialist
+pilot by imitation: 283,059 decisions of the Excadrill seat in matches it won (1,896 export
+episodes, `scripts/build_bc_data.py --seat-deck-has 1406`), starting from the trained new-card rows,
+all weights, KL 0.1, 2 epochs (`scripts/train_bc.py --init ... --winners-only`). The 111 ladder
+replays in which an Excadrill pilot played us were held out.
+
+| Excadrill pilot | Agreement with real pilots (111 held-out games) | Deck E match score, 40 local BO3 |
+|---|---:|---|
+| our network | 0.410 | 1.000 |
+| our network + trained new-card rows | 0.492 | |
+| busyaprime's v3 new-card rows | | 1.000 |
+| **Excadrill specialist** (`exc_pilot_e2.pt`) | **0.690** | **0.225** [0.123, 0.375] |
+| real ladder pilots | | about 0.02-0.05 |
+
+The specialist is still weaker than the ladder's pilots, but for the first time the Excadrill
+matchup can be measured locally (`scripts/exc_pilot_check.py`).
+
+**Fixes tried against the specialist** (same seeds, `results/fix_vs_excpilot.log`):
+
+| Our side | Match score vs Excadrill specialist |
+|---|---|
+| Deck E, plain network (baseline) | 0.225 [0.123, 0.375], n 40 |
+| Deck E + Gumbel root search | 0.125 [0.055, 0.261], n 40 |
+| Deck E + trained new-card rows (`bc_rows_e1`) | 0.075 [0.026, 0.199], n 40 |
+
+Neither change helps; if anything both hurt. A deck switch looked attractive locally (four field
+decks scored 0.50-0.55 in 20-match screens), but the local deck ranking disagrees with the ladder:
+`dc058243` scored 0.10 locally yet wins 207 of 332 ladder matches against Excadrill decks, because
+locally every non-Excadrill deck is piloted by our general network. The specialist is a fair
+opponent; our network is not a fair pilot for other decks, so this screen does not choose decks.
+
+**A specialist pilot for our side** (2026-12-09). The same imitation recipe on the seats playing the
+`dc058243` family (card 410; 1,921 export episodes, 509k decisions, winners only, from
+`bc_rows_e1.pt`) gives `dc_pilot_e2.pt`: validation agreement 0.773 vs 0.671 for the start point.
+
+| Matchup (40 local BO3, seed 11) | Match score |
+|---|---|
+| dc058243 + specialist vs Excadrill specialist | **0.925** [0.801, 0.974] |
+| dc058243 + our network vs Excadrill specialist | 0.100 [0.040, 0.231] |
+| Deck E + dc058243 specialist vs Excadrill specialist | 0.500 [0.352, 0.648] |
+| dc058243 + specialist vs Deck E (our network) | 0.300 [0.181, 0.454] |
+| dc058243 + specialist vs dc058243 (our network) | 0.450 [0.307, 0.602] |
+| dc058243 + specialist vs 7b85ac47 / 5b3c6b0f / ddd8e246 / a83311a9 | 0.975 / 0.200 / 0.500 / 0.400 |
+
+The specialist fixes the Excadrill matchup locally but is not better than our network elsewhere.
+
+**Switching on sight** (`PolicySearchAgent(switch_net=..., switch_cards=EXCADRILL_IDS)`): Deck E plays
+with our network until the opponent shows an Excadrill card, then with the specialist for the rest
+of the match. Against any other deck the play is unchanged (identical results on the same seeds).
+
+| Deck E vs Excadrill specialist (40 local BO3) | seed 11 | seed 23 |
+|---|---|---|
+| our network all match | 0.225 | 0.125 |
+| **switch to `dc_pilot_e2.pt` on an Excadrill card** | **0.650** [0.495, 0.779] | **0.588** [0.434, 0.726] |
+
+The built bundle (`build/sub_1652a67e_excswitch`, run as an external agent) scored 0.667 in 12
+matches with no errors.
+
 ### Leaderboard
 
 | Submission | Local evidence | Leaderboard score |
@@ -226,7 +312,8 @@ mirror, 40 matches) again tied the policy: 0.53 [0.37, 0.67].
 | + KO guard, Deck E (one slot, with Deck B) | section 7 | 1104.2, rank 50/795 (2026-11-22) |
 | + KO guard, Dragapult/Blaziken `85438ea4` (replaces Deck B) | Excadrill/Genesect is 19% of the field at 1050+ and Deck E wins 4/81 there; real pilots of this list win 0.84 vs it | 1031.7 (2026-11-29); still 2/37 vs Excadrill, so the deck swap didn't help: our pilot is the problem |
 | + KO guard + imitation-trained new-card rows, Deck E (`bc_rows_e1.pt`; Kaggle deactivated the oldest active submission, Deck E itself, not `85438ea4`) | Playground cards had one shared UNK vector; 1 epoch of behaviour cloning on top-agent replays trains only their rows (old cards bit-identical). Held-out move accuracy 0.604→0.632 (new cards 0.509→0.556); agreement with strong players vs Excadrill 0.466→0.482 | 59233372: 1037.2 on 2026-12-06, 1018.2 on 2026-12-07; 1/61 vs Excadrill; plays the same as Deck E in 335 of 336 paired local slots, so no gain |
-| Deck E resubmitted unchanged (Nov 9 bundle) | the Dec 1 submission had switched Deck E off; a new submission deactivates the oldest active one (`85438ea4`) | submitted 2026-12-07 as 59506865, pending |
+| Deck E resubmitted unchanged (Nov 9 bundle) | the Dec 1 submission had switched Deck E off; a new submission deactivates the oldest active one (`85438ea4`) | 59506865: 997.4 on 2026-12-08, 1024.5 on 2026-12-09 |
+| Deck E + switch to the `dc058243`-family specialist once the opponent shows Excadrill (`dc_pilot_e2.pt`; replaces 59233372) | section 9: 0.650 / 0.588 vs the local Excadrill specialist (plain Deck E 0.225 / 0.125), unchanged elsewhere | submitted 2026-12-09 as 59595097, pending |
 
 Scores were read on 2026-10-20, 44 minutes after submission. Ratings start at μ0 = 600, and σ is still
 large this early, so the gap between the two decks is not yet meaningful. For scale, the top of the
