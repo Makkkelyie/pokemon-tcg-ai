@@ -1,0 +1,13 @@
+1046 train / 43 val episodes, device mps
+start {"val_ce": 0.8889456503646648, "val_kl": 1.4608307366480894e-08, "val_acc": 0.6978107896794371, "ref_acc": 0.6978107896794371, "val_acc_new": 0.6944624003447533, "ref_acc_new": 0.6944624003447533, "n": 5116}
+/Users/kellymao93/Documents/CO-op/Projects/pokemon-tcg-ai/scripts/train_bc.py:212: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /Users/runner/work/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:821.)
+  print(f"step {step} loss {float(loss):.3f} ce {float(ce.mean()):.3f} kl {float(kl.mean()):.3f} "
+step 200 loss 0.891 ce 0.886 kl 0.048 acc 0.691 123s
+step 400 loss 0.699 ce 0.694 kl 0.047 acc 0.789 253s
+epoch 1 {"val_ce": 0.8201372923563942, "val_kl": 0.04862928092246693, "val_acc": 0.709147771696638, "ref_acc": 0.6978107896794371, "val_acc_new": 0.7084680025856497, "ref_acc_new": 0.6944624003447533, "n": 5116}
+step 600 loss 0.768 ce 0.764 kl 0.047 acc 0.727 384s
+step 800 loss 0.683 ce 0.677 kl 0.057 acc 0.746 504s
+step 1000 loss 0.696 ce 0.691 kl 0.055 acc 0.742 624s
+epoch 2 {"val_ce": 0.7905856409139984, "val_kl": 0.06145806047858625, "val_acc": 0.715598123534011, "ref_acc": 0.6978107896794371, "val_acc_new": 0.7153630683042448, "ref_acc_new": 0.6944624003447533, "n": 5116}
+saved data/derived/models/dvexc_spec_e2.pt

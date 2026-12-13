@@ -1,0 +1,12 @@
+== Deck E switch dvexc seed 11
+ext_dcf787a1_excpilot    Deck E match score 0.700 [0.546, 0.819]  games 0.573  n 40  errors 0
+== Deck E switch dvexc seed 23
+ext_dcf787a1_excpilot    Deck E match score 0.650 [0.495, 0.779]  games 0.564  n 40  errors 0
+== Deck E switch dvexc_spec_e2 seed 37
+ext_dcf787a1_excpilot    Deck E match score 0.625 [0.470, 0.758]  games 0.574  n 40  errors 0
+== Deck E switch dc_pilot_e2 seed 37
+ext_dcf787a1_excpilot    Deck E match score 0.500 [0.352, 0.648]  games 0.463  n 40  errors 0
+== Deck E switch dvexc_spec_e2 seed 41
+ext_dcf787a1_excpilot    Deck E match score 0.525 [0.375, 0.671]  games 0.500  n 40  errors 0
+== Deck E switch dc_pilot_e2 seed 41
+ext_dcf787a1_excpilot    Deck E match score 0.475 [0.329, 0.625]  games 0.480  n 40  errors 0

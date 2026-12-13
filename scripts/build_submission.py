@@ -57,6 +57,13 @@ def build(deck_path, config, out_dir=os.path.join(ROOT, "build"), name="submissi
                 src = nc if os.path.isabs(nc) else os.path.join(ROOT, nc)
                 shutil.copy(src, os.path.join(sub, os.path.basename(nc)))
                 config = {**config, k: os.path.basename(nc)}
+        rules = []
+        for w, cards in config.get("switch_nets") or []:  # several specialists
+            src = w if os.path.isabs(w) else os.path.join(ROOT, w)
+            shutil.copy(src, os.path.join(sub, os.path.basename(w)))
+            rules.append([os.path.basename(w), list(cards)])
+        if rules:
+            config = {**config, "switch_nets": rules}
     with open(os.path.join(ROOT, "submission", "main.py")) as f:
         main = f.read()
     main = main.replace("_CONFIG = {}", f"_CONFIG = {json.dumps(config, sort_keys=True)}", 1)

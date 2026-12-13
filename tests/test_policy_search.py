@@ -151,9 +151,8 @@ def test_switch_net_on_opponent_trigger_card():
     from ptcg.agents.policy_search import PolicySearchAgent
     a = PolicySearchAgent.__new__(PolicySearchAgent)
     base, spec = object(), object()
-    a.base_net, a.switch_net = base, spec
-    a.net = base
-    a.switch_cards, a.stats = frozenset({1406}), {"switched": 0}
+    a.net = a.base_net = base
+    a.switch_rules, a.stats = [(spec, frozenset({1406}))], {"switched": 0}
     a._reset_game_state = lambda: None
 
     def obs(mine, theirs):
@@ -176,4 +175,18 @@ def test_switch_net_plays_legally(deck):
     b = make_agent("heuristic", deck, seed=1)
     r = play_match([LegalityChecker(a), LegalityChecker(b)], bo=1)
     assert not r.errors, r.errors
-    assert a.stats["switched"] == 1 and a.net is a.switch_net
+    assert a.stats["switched"] == 1 and a.net is a.switch_rules[0][0]
+
+
+def test_switch_rules_pick_matching_specialist():
+    from ptcg.agents.policy_search import PolicySearchAgent
+    a = PolicySearchAgent.__new__(PolicySearchAgent)
+    base, exc, lop = object(), object(), object()
+    a.net = a.base_net = base
+    a.switch_rules = [(exc, frozenset({1406})), (lop, frozenset({849, 861}))]
+    a.stats, a._reset_game_state = {"switched": 0}, lambda: None
+    seen = {"current": {"yourIndex": 1, "players": [{"discard": [{"id": 861}]}, {"active": [{"id": 1406}]}]}}
+    a._maybe_switch(seen)
+    assert a.net is lop  # the opponent (seat 0) showed Froslass; our own Excadrill card is ignored
+    a.new_match()
+    assert a.net is base

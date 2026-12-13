@@ -32,7 +32,7 @@ budgets I tried.
 | `scripts/our_ladder.py`, `scripts/deck_gauntlet.py` | Our ladder results by opponent archetype, the real opponent field, and candidate decks tested against it |
 | `ptcg/seeding.py`, `native/seedrng.c`, `scripts/ab_test.py` | Reproducible local games: the engine draws all randomness from `std::random_device`, so a small macOS library loaded into the match workers swaps in seeded streams (one for the game, one for agents' searches). Matches run in seat-swapped pairs on shared deals, and `ab_test.py` compares a candidate with the baseline on the same deals and stops at a sequential test (SPRT) |
 | `scripts/build_submission.py`, `submission/main.py` | Builds `submission.tar.gz` (main.py + deck.csv at top level) |
-| `tests/` | 25 pytest tests: action legality for every agent, determinizations accepted by the engine, the tarball loading under Kaggle's `exec` loader, and a parity run in the official `kaggle_environments` `cabt` env |
+| `tests/` | 26 pytest tests: action legality for every agent, determinizations accepted by the engine, the tarball loading under Kaggle's `exec` loader, and a parity run in the official `kaggle_environments` `cabt` env |
 
 ## Setup
 
@@ -300,6 +300,26 @@ of the match. Against any other deck the play is unchanged (identical results on
 The built bundle (`build/sub_1652a67e_excswitch`, run as an external agent) scored 0.667 in 12
 matches with no errors.
 
+**Ladder check and more specialists** (2026-12-10 to 12-13). On the ladder the switching submission
+won 12 of 71 matches against Excadrill (plain Deck E: about 0.03), but both of our submissions then
+fell to about 1000 as they met more Excadrill. Two other matchups looked weak over two days
+(Lopunny/Froslass 9/21, Lucario/Hariyama 4/14), but over a longer window they are close to even
+(25/46 and 17/36). A Lopunny/Froslass pilot trained the same way (agreement 0.753 vs 0.686) agrees:
+plain Deck E scores 0.500 against it, and neither a Dragapult-family generalist (0.475) nor a
+specialist trained only on games against Lopunny (`build_bc_data.py --opp-deck-has`, 0.425) helps.
+
+The remaining weakness is Excadrill, so I trained a narrower specialist: Dragapult-family seats
+(card 119) in games against an Excadrill deck only, winners only, from `dc_pilot_e2.pt`
+(1,089 episodes, 251k decisions, `dvexc_spec_e2.pt`).
+
+| Deck E switch target vs Excadrill specialist (40 BO3 per seed) | 11 | 23 | 37 | 41 | mean |
+|---|---|---|---|---|---|
+| `dc_pilot_e2.pt` (submitted 59595097) | 0.650 | 0.588 | 0.500 | 0.475 | 0.553 |
+| `dvexc_spec_e2.pt` | 0.700 | 0.650 | 0.625 | 0.525 | **0.625** |
+
+Better on every seed. The agent now also accepts several specialists
+(`switch_nets=[[weights, [card ids]], ...]`); none besides Excadrill earned a place.
+
 ### Leaderboard
 
 | Submission | Local evidence | Leaderboard score |
@@ -312,8 +332,9 @@ matches with no errors.
 | + KO guard, Deck E (one slot, with Deck B) | section 7 | 1104.2, rank 50/795 (2026-11-22) |
 | + KO guard, Dragapult/Blaziken `85438ea4` (replaces Deck B) | Excadrill/Genesect is 19% of the field at 1050+ and Deck E wins 4/81 there; real pilots of this list win 0.84 vs it | 1031.7 (2026-11-29); still 2/37 vs Excadrill, so the deck swap didn't help: our pilot is the problem |
 | + KO guard + imitation-trained new-card rows, Deck E (`bc_rows_e1.pt`; Kaggle deactivated the oldest active submission, Deck E itself, not `85438ea4`) | Playground cards had one shared UNK vector; 1 epoch of behaviour cloning on top-agent replays trains only their rows (old cards bit-identical). Held-out move accuracy 0.604→0.632 (new cards 0.509→0.556); agreement with strong players vs Excadrill 0.466→0.482 | 59233372: 1037.2 on 2026-12-06, 1018.2 on 2026-12-07; 1/61 vs Excadrill; plays the same as Deck E in 335 of 336 paired local slots, so no gain |
-| Deck E resubmitted unchanged (Nov 9 bundle) | the Dec 1 submission had switched Deck E off; a new submission deactivates the oldest active one (`85438ea4`) | 59506865: 997.4 on 2026-12-08, 1024.5 on 2026-12-09 |
-| Deck E + switch to the `dc058243`-family specialist once the opponent shows Excadrill (`dc_pilot_e2.pt`; replaces 59233372) | section 9: 0.650 / 0.588 vs the local Excadrill specialist (plain Deck E 0.225 / 0.125), unchanged elsewhere | submitted 2026-12-09 as 59595097, pending |
+| Deck E resubmitted unchanged (Nov 9 bundle) | the Dec 1 submission had switched Deck E off; a new submission deactivates the oldest active one (`85438ea4`) | 59506865: 997.4 on 2026-12-08, 1024.5 on 2026-12-09, 1019.6 on 2026-12-13 (then deactivated) |
+| Deck E + switch to the `dc058243`-family specialist once the opponent shows Excadrill (`dc_pilot_e2.pt`; replaces 59233372) | section 9: 0.650 / 0.588 vs the local Excadrill specialist (plain Deck E 0.225 / 0.125), unchanged elsewhere | 59595097: 1068.3 on 2026-12-10, 1001.3 on 2026-12-12, 1026.4 on 2026-12-13 |
+| Deck E + switch to the vs-Excadrill specialist (`dvexc_spec_e2.pt`, trained only on Dragapult-family wins against Excadrill; replaces 59506865) | section 9: 0.625 mean over 4 seeds vs the local Excadrill specialist (`dc_pilot_e2` 0.553) | submitted 2026-12-13 as 59830892, pending |
 
 Scores were read on 2026-10-20, 44 minutes after submission. Ratings start at μ0 = 600, and σ is still
 large this early, so the gap between the two decks is not yet meaningful. For scale, the top of the

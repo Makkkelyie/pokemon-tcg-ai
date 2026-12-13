@@ -43,7 +43,7 @@ def _visible_new(obs):
     return False
 
 
-def encode_episode(ep, need=None):
+def encode_episode(ep, need=None, opp_has=None):
     from ptcg.agents.policy_search import _import_dipam
     from replay_trace import decisions
     _, InfoTracker, *_ = _import_dipam()
@@ -59,6 +59,10 @@ def encode_episode(ep, need=None):
             continue
         if need is not None and need not in deck:  # --seat-deck-has: only seats playing that card
             continue
+        if opp_has:  # --opp-deck-has: only seats facing a deck with one of these cards
+            opp = ep["steps"][1][1 - seat].get("action")
+            if not isinstance(opp, list) or not set(opp_has) & set(opp):
+                continue
         won = (rewards[seat] or 0) > (rewards[1 - seat] or 0)
         tracker, rnd, forced_run = None, None, 0
         row = np.zeros(OBS_SIZE, dtype=np.float32)
@@ -101,7 +105,7 @@ def encode_episode(ep, need=None):
 
 
 def _job(args):
-    src, name, out_dir, need = args
+    src, name, out_dir, need, opp_has = args
     dest = os.path.join(out_dir, name.replace(".json", ".npz"))
     if os.path.exists(dest):
         return name, "cached"
@@ -111,7 +115,7 @@ def _job(args):
                 ep = json.loads(z.read(name))
         else:
             ep = json.load(open(os.path.join(src, name)))
-        d = encode_episode(ep, need)
+        d = encode_episode(ep, need, opp_has)
     except Exception as e:  # one bad replay should not stop the rest
         return name, f"error {e!r}"
     if d is None:
@@ -129,6 +133,7 @@ def main():
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--workers", type=int, default=6)
     ap.add_argument("--seat-deck-has", type=int, help="keep only the seats whose deck contains this card id")
+    ap.add_argument("--opp-deck-has", type=int, nargs="+", help="keep only seats whose opponent's deck has any of these")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     skip = set()
@@ -145,7 +150,7 @@ def main():
         for n in names:
             if n.endswith(".json") and n not in skip and n not in seen and (only is None or n in only):
                 seen.add(n)
-                jobs.append((src, n, a.out, a.seat_deck_has))
+                jobs.append((src, n, a.out, a.seat_deck_has, a.opp_deck_has))
     if a.limit:
         jobs = jobs[: a.limit]
     print(f"{len(jobs)} episodes ({len(skip)} excluded)", flush=True)

@@ -110,17 +110,20 @@ class PolicySearchAgent(Agent):
                  rollout="greedy", max_steps=60, c_puct=1.5, margin=0.0, min_visits=2, max_sims=64,
                  guess="meta", time_frac=0.04, reserve=60.0, threads=2, play_temp=0.0, ko_guard=True,
                  ko_worlds=2, discard_guard=False, new_cards=False, sims=16, c_visit=50.0, c_scale=0.1,
-                 value="oracle", switch_net=None, switch_cards=EXCADRILL_IDS):
+                 value="oracle", switch_net=None, switch_cards=EXCADRILL_IDS, switch_nets=None):
         super().__init__(deck, seed)
         (SearchAgent, self.InfoTracker, self.sbegin, self.sstep, self.send, base) = _import_dipam()
         import torch
         self.torch = torch
         torch.set_num_threads(int(threads))
         self.net = self.base_net = _load_net(SearchAgent, base, new_cards)
-        # `switch_net`: weights to play with once the opponent has shown one of `switch_cards`
-        # (default: the Excadrill line); `None` keeps one network all match.
-        self.switch_net = _load_net(SearchAgent, base, switch_net) if switch_net else None
-        self.switch_cards = frozenset(int(c) for c in switch_cards)
+        # Specialists: `switch_nets` is a list of [weights, [card ids]]; the first one whose cards the
+        # opponent shows takes over for the rest of the match. `switch_net` + `switch_cards`
+        # (default: the Excadrill line) is the single-specialist form. None keeps one network.
+        rules = [[switch_net, switch_cards]] if switch_net else []
+        rules += [list(r) for r in (switch_nets or [])]
+        self.switch_rules = [(_load_net(SearchAgent, base, w), frozenset(int(c) for c in cards))
+                             for w, cards in rules]
         self.mode = mode
         self.budget = float(budget)
         self.k = int(k)
@@ -165,20 +168,21 @@ class PolicySearchAgent(Agent):
         self.net = self.base_net  # the opponent of a new match is unknown again
 
     def _maybe_switch(self, obs):
-        """Swap to `switch_net` for the rest of the match once the opponent shows a trigger card."""
-        if self.switch_net is None or self.net is self.switch_net:
+        """Hand the match to a specialist once the opponent shows one of its trigger cards."""
+        if not self.switch_rules or self.net is not self.base_net:
             return
         cur = obs["current"]
         me = cur.get("yourIndex", 0)
+        seen = set()
         for i, p in enumerate(cur.get("players") or []):
-            if i == me:
-                continue
-            for zone in ("active", "bench", "discard", "hand"):
-                for c in p.get(zone) or []:
-                    if c and c.get("id") in self.switch_cards:
-                        self.net = self.switch_net
-                        self.stats["switched"] += 1
-                        return
+            if i != me:
+                for zone in ("active", "bench", "discard", "hand"):
+                    seen.update(c.get("id") for c in p.get(zone) or [] if c)
+        for net, cards in self.switch_rules:
+            if cards & seen:
+                self.net = net
+                self.stats["switched"] += 1
+                return
 
     def _bind_net(self):
         """The cached network object is shared; point its per-agent state at ours."""
