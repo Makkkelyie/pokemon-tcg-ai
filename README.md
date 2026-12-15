@@ -233,6 +233,11 @@ The gain on the first deals did not repeat on new deals, so search stays off. Th
 of itself (top move above 0.9 in 59% of decisions) and the value head rarely separates its top two
 moves (median gap 0).
 
+Both seed-2 runs scored best in the Dragapult mirror (0.544 and 0.566 vs 0.500, 226 slots), so on
+2026-12-14 I re-ran the search on the mirror alone with new deals (seed 4, 300 slots each, c_scale 3.0):
+16 simulations 0.497 vs 0.500 (−0.003 [−0.070, +0.064]); 32 simulations 0.533 vs 0.500
+(+0.033 [−0.036, +0.103]). Neither is a proven gain, so search stays off in the mirror too.
+
 I also tried the public new-card rows of busyaprime's v3 agent (text-predicted card, attack and skill
 rows; every other weight is identical to ours). Excadrill piloted by that network still lost 40 of 40
 matches to Deck E locally, and it matched strong players' moves against Excadrill slightly less often
@@ -327,6 +332,13 @@ Dreepy line card, it scores 0.500 against plain Deck E (0.600 / 0.500 / 0.400 / 
 seeds; plain vs itself is 0.500) and 0.525 against Deck E piloted by `dc_pilot_e2.pt` (plain 0.519).
 Winners and losers in the mirror play the same cards, so imitation has little to separate them by.
 
+All specialists above were trained on exports from Oct 19 – Nov 8. The Dec 12–14 exports (5,017 top-agent
+matches) hold only 82 Dragapult-vs-Excadrill matches; fine-tuning `dvexc_spec_e2.pt` on them scored
+0.550 / 0.575 / 0.475 / 0.550 (mean 0.538, below 0.625), so it is dropped. The same exports rate
+Dragapult/Blaziken highest among the common archetypes (pilot-adjusted deck effect +100 ± 40 Elo vs
++5 ± 39 for Dragapult/Drakloak, Deck E's family); its lists beat Excadrill 14/25 (`dc058243`) and 19/26
+(`85438ea4`) against Deck E's 5/14.
+
 ### Leaderboard
 
 | Submission | Local evidence | Leaderboard score |
@@ -340,8 +352,9 @@ Winners and losers in the mirror play the same cards, so imitation has little to
 | + KO guard, Dragapult/Blaziken `85438ea4` (replaces Deck B) | Excadrill/Genesect is 19% of the field at 1050+ and Deck E wins 4/81 there; real pilots of this list win 0.84 vs it | 1031.7 (2026-11-29); still 2/37 vs Excadrill, so the deck swap didn't help: our pilot is the problem |
 | + KO guard + imitation-trained new-card rows, Deck E (`bc_rows_e1.pt`; Kaggle deactivated the oldest active submission, Deck E itself, not `85438ea4`) | Playground cards had one shared UNK vector; 1 epoch of behaviour cloning on top-agent replays trains only their rows (old cards bit-identical). Held-out move accuracy 0.604→0.632 (new cards 0.509→0.556); agreement with strong players vs Excadrill 0.466→0.482 | 59233372: 1037.2 on 2026-12-06, 1018.2 on 2026-12-07; 1/61 vs Excadrill; plays the same as Deck E in 335 of 336 paired local slots, so no gain |
 | Deck E resubmitted unchanged (Nov 9 bundle) | the Dec 1 submission had switched Deck E off; a new submission deactivates the oldest active one (`85438ea4`) | 59506865: 997.4 on 2026-12-08, 1024.5 on 2026-12-09, 1019.6 on 2026-12-13 (then deactivated) |
-| Deck E + switch to the `dc058243`-family specialist once the opponent shows Excadrill (`dc_pilot_e2.pt`; replaces 59233372) | section 9: 0.650 / 0.588 vs the local Excadrill specialist (plain Deck E 0.225 / 0.125), unchanged elsewhere | 59595097: 1068.3 on 2026-12-10, 1001.3 on 2026-12-12, 1026.4 on 2026-12-13 |
-| Deck E + switch to the vs-Excadrill specialist (`dvexc_spec_e2.pt`, trained only on Dragapult-family wins against Excadrill; replaces 59506865) | section 9: 0.625 mean over 4 seeds vs the local Excadrill specialist (`dc_pilot_e2` 0.553) | submitted 2026-12-13 as 59830892, pending |
+| Deck E + switch to the `dc058243`-family specialist once the opponent shows Excadrill (`dc_pilot_e2.pt`; replaces 59233372) | section 9: 0.650 / 0.588 vs the local Excadrill specialist (plain Deck E 0.225 / 0.125), unchanged elsewhere | 59595097: 1068.3 on 2026-12-10, 1001.3 on 2026-12-12, 1026.4 on 2026-12-13, 999.1 on 2026-12-15 (then deactivated) |
+| Deck E + switch to the vs-Excadrill specialist (`dvexc_spec_e2.pt`, trained only on Dragapult-family wins against Excadrill; replaces 59506865) | section 9: 0.625 mean over 4 seeds vs the local Excadrill specialist (`dc_pilot_e2` 0.553) | 59830892: 1026.1 on 2026-12-13, 999.1 on 2026-12-15 |
+| Dragapult/Blaziken `dc058243` + KO guard, piloted by `dc_pilot_e2.pt` (replaces 59595097) | ladder experiment: the Dec 12–14 exports rate Dragapult/Blaziken +100 ± 40 Elo over Deck E's family; locally it loses to Deck E (about 0.3), but local tests misjudged this deck before | submitted 2026-12-15 as 59937908, pending |
 
 Scores were read on 2026-10-20, 44 minutes after submission. Ratings start at μ0 = 600, and σ is still
 large this early, so the gap between the two decks is not yet meaningful. For scale, the top of the

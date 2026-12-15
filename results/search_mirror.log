@@ -1,0 +1,28 @@
+== gumbel sims 16
+  28 slots  cand 0.393  base 0.500  diff -0.107 [-0.317, +0.103]  discordant 0.32  LLR -0.58 (-2.94, 2.94)  721s
+  56 slots  cand 0.482  base 0.500  diff -0.018 [-0.180, +0.144]  discordant 0.38  LLR -0.31 (-2.94, 2.94)  1384s
+  84 slots  cand 0.512  base 0.500  diff +0.012 [-0.114, +0.138]  discordant 0.35  LLR -0.16 (-2.94, 2.94)  2181s
+ 112 slots  cand 0.518  base 0.500  diff +0.018 [-0.088, +0.123]  discordant 0.32  LLR -0.12 (-2.94, 2.94)  2936s
+ 140 slots  cand 0.507  base 0.500  diff +0.007 [-0.085, +0.099]  discordant 0.31  LLR -0.40 (-2.94, 2.94)  6985s
+ 168 slots  cand 0.494  base 0.500  diff -0.006 [-0.093, +0.081]  discordant 0.33  LLR -0.79 (-2.94, 2.94)  7794s
+ 196 slots  cand 0.500  base 0.500  diff +0.000 [-0.080, +0.080]  discordant 0.33  LLR -0.75 (-2.94, 2.94)  8654s
+ 224 slots  cand 0.513  base 0.500  diff +0.013 [-0.064, +0.090]  discordant 0.34  LLR -0.38 (-2.94, 2.94)  9589s
+ 252 slots  cand 0.488  base 0.500  diff -0.012 [-0.085, +0.061]  discordant 0.35  LLR -1.34 (-2.94, 2.94)  10494s
+ 280 slots  cand 0.500  base 0.500  diff +0.000 [-0.069, +0.069]  discordant 0.35  LLR -1.00 (-2.94, 2.94)  13380s
+ 300 slots  cand 0.497  base 0.500  diff -0.003 [-0.070, +0.064]  discordant 0.35  LLR -1.21 (-2.94, 2.94)  14020s
+      1652a67e: n  300  cand 0.497  base 0.500
+verdict max_pairs  (0 errors)
+== gumbel sims 32
+  28 slots  cand 0.536  base 0.500  diff +0.036 [-0.200, +0.272]  discordant 0.39  LLR +0.04 (-2.94, 2.94)  1902s
+  56 slots  cand 0.571  base 0.500  diff +0.071 [-0.093, +0.236]  discordant 0.39  LLR +0.33 (-2.94, 2.94)  7836s
+  84 slots  cand 0.571  base 0.500  diff +0.071 [-0.060, +0.203]  discordant 0.38  LLR +0.51 (-2.94, 2.94)  9572s
+ 112 slots  cand 0.562  base 0.500  diff +0.062 [-0.047, +0.172]  discordant 0.35  LLR +0.60 (-2.94, 2.94)  14391s
+ 140 slots  cand 0.557  base 0.500  diff +0.057 [-0.040, +0.154]  discordant 0.34  LLR +0.66 (-2.94, 2.94)  16022s
+ 168 slots  cand 0.542  base 0.500  diff +0.042 [-0.046, +0.130]  discordant 0.34  LLR +0.41 (-2.94, 2.94)  20070s
+ 196 slots  cand 0.551  base 0.500  diff +0.051 [-0.036, +0.138]  discordant 0.39  LLR +0.66 (-2.94, 2.94)  21505s
+ 224 slots  cand 0.549  base 0.500  diff +0.049 [-0.033, +0.132]  discordant 0.40  LLR +0.68 (-2.94, 2.94)  24042s
+ 252 slots  cand 0.544  base 0.500  diff +0.044 [-0.033, +0.120]  discordant 0.38  LLR +0.61 (-2.94, 2.94)  28319s
+ 280 slots  cand 0.525  base 0.500  diff +0.025 [-0.048, +0.098]  discordant 0.39  LLR +0.00 (-2.94, 2.94)  30146s
+ 300 slots  cand 0.533  base 0.500  diff +0.033 [-0.036, +0.103]  discordant 0.38  LLR +0.33 (-2.94, 2.94)  31318s
+      1652a67e: n  300  cand 0.533  base 0.500
+verdict max_pairs  (0 errors)

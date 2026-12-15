@@ -1,0 +1,13 @@
+5017 episodes; Dragapult-family vs Excadrill: 47/82 = 0.573
+
+by list (n>=15):
+  85438ea4  19/26 0.731 [0.54,0.86]
+  dc058243  14/25 0.560 [0.37,0.73]
+
+per card: win rate with count != Deck E (n>=25), sorted by gain
+   1413 Special Red Card         x1 (DeckE x0): 0.690 n29  vs 0.509 n53  +0.180
+   1250 Area Zero Underdepths    x1 (DeckE x0): 0.577 n26  vs 0.571 n56  +0.005
+    343 Shaymin                  x1 (DeckE x0): 0.577 n26  vs 0.571 n56  +0.005
+   1152 Poké Pad                 x3 (DeckE x4): 0.556 n27  vs 0.582 n55  -0.026
+   1260 Risky Ruins              x0 (DeckE x1): 0.545 n33  vs 0.595 n42  -0.050
+    272 Lillie’s Clefairy ex     x1 (DeckE x0): 0.536 n28  vs 0.593 n54  -0.057
