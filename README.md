@@ -320,6 +320,13 @@ The remaining weakness is Excadrill, so I trained a narrower specialist: Dragapu
 Better on every seed. The agent now also accepts several specialists
 (`switch_nets=[[weights, [card ids]], ...]`); none besides Excadrill earned a place.
 
+The Dragapult mirror is the most common ladder matchup (a quarter of opponents, about 0.5). A mirror
+specialist trained the same way (Dragapult-family seats against Dragapult, 1,117 episodes,
+`dvmir_spec_e2.pt`, agreement 0.753 vs 0.740) does not help: switched in when the opponent shows a
+Dreepy line card, it scores 0.500 against plain Deck E (0.600 / 0.500 / 0.400 / 0.500 over the four
+seeds; plain vs itself is 0.500) and 0.525 against Deck E piloted by `dc_pilot_e2.pt` (plain 0.519).
+Winners and losers in the mirror play the same cards, so imitation has little to separate them by.
+
 ### Leaderboard
 
 | Submission | Local evidence | Leaderboard score |
