@@ -1,0 +1,15 @@
+  28 slots  cand 0.607  base 0.464  diff +0.143 [+0.011, +0.275]  discordant 0.14  LLR +1.30 (-2.94, 2.94)  40s
+  56 slots  cand 0.554  base 0.518  diff +0.036 [-0.105, +0.177]  discordant 0.29  LLR +0.10 (-2.94, 2.94)  86s
+  84 slots  cand 0.512  base 0.512  diff +0.000 [-0.115, +0.115]  discordant 0.29  LLR -0.36 (-2.94, 2.94)  125s
+ 112 slots  cand 0.518  base 0.518  diff +0.000 [-0.090, +0.090]  discordant 0.23  LLR -0.60 (-2.94, 2.94)  165s
+ 140 slots  cand 0.514  base 0.521  diff -0.007 [-0.088, +0.074]  discordant 0.24  LLR -0.95 (-2.94, 2.94)  207s
+ 168 slots  cand 0.524  base 0.542  diff -0.018 [-0.093, +0.057]  discordant 0.24  LLR -1.47 (-2.94, 2.94)  250s
+ 196 slots  cand 0.520  base 0.561  diff -0.041 [-0.113, +0.031]  discordant 0.27  LLR -2.43 (-2.94, 2.94)  292s
+ 224 slots  cand 0.504  base 0.558  diff -0.054 [-0.121, +0.014]  discordant 0.27  LLR -3.31 (-2.94, 2.94)  336s
+      1652a67e: n   82  cand 0.439  base 0.500
+      38a4f4b5: n   14  cand 0.643  base 0.786
+      5b3c6b0f: n   48  cand 0.438  base 0.500
+      a83311a9: n   28  cand 0.357  base 0.357
+      dc058243: n   24  cand 0.667  base 0.583
+      f23b6ed6: n   28  cand 0.750  base 0.893
+verdict H0  (0 errors)

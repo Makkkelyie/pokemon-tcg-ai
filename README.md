@@ -339,6 +339,15 @@ Dragapult/Blaziken highest among the common archetypes (pilot-adjusted deck effe
 +5 ± 39 for Dragapult/Drakloak, Deck E's family); its lists beat Excadrill 14/25 (`dc058243`) and 19/26
 (`85438ea4`) against Deck E's 5/14.
 
+Self-play (`scripts/selfplay.py`): plain Deck E plays 8,000 Bo3 matches against a field weighted by
+ladder share (Excadrill left out, since the specialist covers it), sampling its own moves at a set
+temperature; only its winning games are kept and trained on with KL 0.1 to the base network. Round 1
+(temperature 1.0, 54% raw win rate) gave `sp1_e2.pt`, which scored 0.504 vs 0.558 for the base in a
+paired test (224 slots, rejected): the kept wins are full of random moves that happened not to lose.
+Round 2 (temperature 0.3) gave `sp2_e2.pt`: 0.589 vs 0.585 over 728 paired slots (diff +0.004, CI
+[-0.033, +0.041], rejected). Filtering its own wins teaches the network nothing it could not already
+play, so self-play without search targets is dropped.
+
 ### Leaderboard
 
 | Submission | Local evidence | Leaderboard score |
@@ -354,7 +363,8 @@ Dragapult/Blaziken highest among the common archetypes (pilot-adjusted deck effe
 | Deck E resubmitted unchanged (Nov 9 bundle) | the Dec 1 submission had switched Deck E off; a new submission deactivates the oldest active one (`85438ea4`) | 59506865: 997.4 on 2026-12-08, 1024.5 on 2026-12-09, 1019.6 on 2026-12-13 (then deactivated) |
 | Deck E + switch to the `dc058243`-family specialist once the opponent shows Excadrill (`dc_pilot_e2.pt`; replaces 59233372) | section 9: 0.650 / 0.588 vs the local Excadrill specialist (plain Deck E 0.225 / 0.125), unchanged elsewhere | 59595097: 1068.3 on 2026-12-10, 1001.3 on 2026-12-12, 1026.4 on 2026-12-13, 999.1 on 2026-12-15 (then deactivated) |
 | Deck E + switch to the vs-Excadrill specialist (`dvexc_spec_e2.pt`, trained only on Dragapult-family wins against Excadrill; replaces 59506865) | section 9: 0.625 mean over 4 seeds vs the local Excadrill specialist (`dc_pilot_e2` 0.553) | 59830892: 1026.1 on 2026-12-13, 999.1 on 2026-12-15 |
-| Dragapult/Blaziken `dc058243` + KO guard, piloted by `dc_pilot_e2.pt` (replaces 59595097) | ladder experiment: the Dec 12–14 exports rate Dragapult/Blaziken +100 ± 40 Elo over Deck E's family; locally it loses to Deck E (about 0.3), but local tests misjudged this deck before | submitted 2026-12-15 as 59937908, pending |
+| Dragapult/Blaziken `dc058243` + KO guard, piloted by `dc_pilot_e2.pt` (replaces 59595097) | ladder experiment: the Dec 12–14 exports rate Dragapult/Blaziken +100 ± 40 Elo over Deck E's family; locally it loses to Deck E (about 0.3), but local tests misjudged this deck before | 59937908: 993.5 on 2026-12-15, 984.6 on 2026-12-16; 11/22 vs Excadrill but 2/15 vs Lucario/Hariyama, so it failed |
+| `dvexc_spec_e2` bundle resubmitted unchanged (replaces 59830892, the oldest active) | 59830892 had reached 1009.3, rank 117/1076, before Kaggle deactivated it | submitted 2026-12-16 as 59957984, pending |
 
 Scores were read on 2026-10-20, 44 minutes after submission. Ratings start at μ0 = 600, and σ is still
 large this early, so the gap between the two decks is not yet meaningful. For scale, the top of the

@@ -1,0 +1,34 @@
+165 episodes parsed, 2 failed
+
+submission 59937908: match wins / matches by opponent archetype
+   Mega Excadrill ex / Genesect ex                11/22  0.50
+   Dragapult ex / Drakloak                         7/16  0.44
+   Mega Lucario ex / Hariyama                      2/15  0.13
+   Alakazam / Kadabra                              4/7   0.57
+   Hydrapple ex / Teal Mask Ogerpon ex             3/6   0.50
+   games going first: 50/109 0.46
+   games going second: 52/106 0.49
+
+submission 59830892: match wins / matches by opponent archetype
+   Mega Lopunny ex / Mega Froslass ex             10/20  0.50
+   Dragapult ex / Drakloak                         5/15  0.33
+   Mega Excadrill ex / Genesect ex                 8/13  0.62
+   Alakazam / Kadabra                              7/9   0.78
+   Thwackey / Dipplin                              4/5   0.80
+   Mega Lopunny ex / Dudunsparce                   5/5   1.00
+   games going first: 56/98 0.57
+   games going second: 51/103 0.50
+
+opponent field (rated >= 0), 165 matches:
+   Mega Excadrill ex / Genesect ex               0.21  most common list dcf787a1
+   Dragapult ex / Drakloak                       0.19  most common list 1652a67e
+   Mega Lopunny ex / Mega Froslass ex            0.15  most common list 5b3c6b0f
+   Mega Lucario ex / Hariyama                    0.10  most common list a83311a9
+   Alakazam / Kadabra                            0.10  most common list f23b6ed6
+   Thwackey / Dipplin                            0.05  most common list 38a4f4b5
+   Hydrapple ex / Teal Mask Ogerpon ex           0.04  most common list b86657f8
+   Dragapult ex / Blaziken ex                    0.04  most common list dc058243
+   Mega Lopunny ex / Dudunsparce                 0.03  most common list 9abfe3f0
+   Mega Kangaskhan ex / Teal Mask Ogerpon ex     0.02  most common list 4224d0b0
+   Mega Lucario ex / Dudunsparce                 0.02  most common list 58783444
+   Dragapult ex / Dusknoir                       0.01  most common list 874b3ca2

@@ -1,0 +1,50 @@
+7669 train / 329 val episodes, device mps
+start {"val_ce": 0.33564525241991644, "val_kl": 8.113315699396144e-09, "val_acc": 0.8507223113964687, "ref_acc": 0.8507223113964687, "val_acc_new": 0.0, "ref_acc_new": 0.0, "n": 46102}
+/Users/kellymao93/Documents/CO-op/Projects/pokemon-tcg-ai/scripts/train_bc.py:212: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /Users/runner/work/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:821.)
+  print(f"step {step} loss {float(loss):.3f} ce {float(ce.mean()):.3f} kl {float(kl.mean()):.3f} "
+step 200 loss 0.405 ce 0.404 kl 0.013 acc 0.828 139s
+step 400 loss 0.309 ce 0.308 kl 0.010 acc 0.875 271s
+step 600 loss 0.334 ce 0.333 kl 0.011 acc 0.855 403s
+step 800 loss 0.341 ce 0.340 kl 0.008 acc 0.832 546s
+step 1000 loss 0.359 ce 0.358 kl 0.013 acc 0.840 718s
+step 1200 loss 0.326 ce 0.325 kl 0.010 acc 0.859 881s
+step 1400 loss 0.318 ce 0.318 kl 0.007 acc 0.863 1006s
+step 1600 loss 0.386 ce 0.385 kl 0.010 acc 0.812 1128s
+step 1800 loss 0.402 ce 0.401 kl 0.012 acc 0.824 1253s
+step 2000 loss 0.390 ce 0.389 kl 0.009 acc 0.832 1379s
+step 2200 loss 0.388 ce 0.387 kl 0.008 acc 0.852 1516s
+step 2400 loss 0.348 ce 0.347 kl 0.011 acc 0.844 1648s
+step 2600 loss 0.374 ce 0.373 kl 0.015 acc 0.824 1784s
+step 2800 loss 0.322 ce 0.320 kl 0.015 acc 0.855 1913s
+step 3000 loss 0.337 ce 0.336 kl 0.014 acc 0.883 2041s
+step 3200 loss 0.375 ce 0.373 kl 0.021 acc 0.828 2212s
+step 3400 loss 0.296 ce 0.295 kl 0.010 acc 0.852 2383s
+step 3600 loss 0.419 ce 0.418 kl 0.014 acc 0.801 2541s
+step 3800 loss 0.363 ce 0.362 kl 0.010 acc 0.840 2683s
+step 4000 loss 0.448 ce 0.447 kl 0.014 acc 0.812 2847s
+step 4200 loss 0.351 ce 0.350 kl 0.012 acc 0.820 2994s
+epoch 1 {"val_ce": 0.34486418418690656, "val_kl": 0.012886700462216199, "val_acc": 0.8475120385232745, "ref_acc": 0.8507223113964687, "val_acc_new": 0.0, "ref_acc_new": 0.0, "n": 46102}
+step 4400 loss 0.378 ce 0.377 kl 0.010 acc 0.836 3223s
+step 4600 loss 0.445 ce 0.443 kl 0.016 acc 0.793 3369s
+step 4800 loss 0.391 ce 0.390 kl 0.010 acc 0.859 3503s
+step 5000 loss 0.369 ce 0.368 kl 0.009 acc 0.840 3634s
+step 5200 loss 0.364 ce 0.363 kl 0.010 acc 0.828 3760s
+step 5400 loss 0.299 ce 0.299 kl 0.008 acc 0.883 3886s
+step 5600 loss 0.302 ce 0.300 kl 0.015 acc 0.840 4018s
+step 5800 loss 0.366 ce 0.364 kl 0.011 acc 0.809 4150s
+step 6000 loss 0.291 ce 0.290 kl 0.014 acc 0.852 4274s
+step 6200 loss 0.373 ce 0.373 kl 0.008 acc 0.840 4400s
+step 6400 loss 0.336 ce 0.334 kl 0.013 acc 0.836 4525s
+step 6600 loss 0.317 ce 0.316 kl 0.012 acc 0.855 4648s
+step 6800 loss 0.334 ce 0.333 kl 0.011 acc 0.867 4770s
+step 7000 loss 0.375 ce 0.374 kl 0.010 acc 0.824 4892s
+step 7200 loss 0.325 ce 0.324 kl 0.011 acc 0.859 5017s
+step 7400 loss 0.279 ce 0.279 kl 0.007 acc 0.887 5142s
+step 7600 loss 0.466 ce 0.465 kl 0.013 acc 0.773 5265s
+step 7800 loss 0.308 ce 0.306 kl 0.011 acc 0.891 5387s
+step 8000 loss 0.360 ce 0.360 kl 0.007 acc 0.832 5517s
+step 8200 loss 0.315 ce 0.312 kl 0.025 acc 0.867 5645s
+step 8400 loss 0.294 ce 0.293 kl 0.012 acc 0.855 5771s
+epoch 2 {"val_ce": 0.34440020990291026, "val_kl": 0.011645465203621534, "val_acc": 0.8478157129842523, "ref_acc": 0.8507223113964687, "val_acc_new": 0.0, "ref_acc_new": 0.0, "n": 46102}
+saved data/derived/models/sp1_e2.pt
