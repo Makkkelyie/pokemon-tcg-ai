@@ -1,0 +1,43 @@
+354 episodes parsed, 0 failed
+
+submission 59957984: match wins / matches by opponent archetype
+   Dragapult ex / Drakloak                        25/48  0.52
+   Mega Lopunny ex / Mega Froslass ex             26/42  0.62
+   Alakazam / Kadabra                             32/37  0.86
+   Mega Lucario ex / Hariyama                      9/19  0.47
+   Thwackey / Dipplin                             10/12  0.83
+   Hydrapple ex / Teal Mask Ogerpon ex             5/11  0.45
+   Mega Excadrill ex / Genesect ex                 5/10  0.50
+   Dragapult ex / Blaziken ex                      7/10  0.70
+   Mega Kangaskhan ex / Crustle                    5/7   0.71
+   Mega Lopunny ex / Dudunsparce                   1/6   0.17
+   Mega Kangaskhan ex / Teal Mask Ogerpon ex       1/6   0.17
+   games going first: 164/267 0.61
+   games going second: 145/268 0.54
+
+submission 59994434: match wins / matches by opponent archetype
+   Dragapult ex / Drakloak                        24/39  0.62
+   Alakazam / Kadabra                             12/13  0.92
+   Hydrapple ex / Teal Mask Ogerpon ex             8/11  0.73
+   Mega Excadrill ex / Genesect ex                 5/10  0.50
+   Mega Lucario ex / Hariyama                      5/10  0.50
+   Mega Lopunny ex / Mega Froslass ex              4/10  0.40
+   Thwackey / Dipplin                              7/9   0.78
+   Dragapult ex / Blaziken ex                      5/7   0.71
+   Mega Kangaskhan ex / Crustle                    4/5   0.80
+   games going first: 104/158 0.66
+   games going second: 89/166 0.54
+
+opponent field (rated >= 0), 354 matches:
+   Dragapult ex / Drakloak                       0.25  most common list 1652a67e
+   Mega Lopunny ex / Mega Froslass ex            0.15  most common list 5b3c6b0f
+   Alakazam / Kadabra                            0.14  most common list f23b6ed6
+   Mega Lucario ex / Hariyama                    0.08  most common list a83311a9
+   Hydrapple ex / Teal Mask Ogerpon ex           0.06  most common list b86657f8
+   Thwackey / Dipplin                            0.06  most common list 38a4f4b5
+   Mega Excadrill ex / Genesect ex               0.06  most common list dcf787a1
+   Dragapult ex / Blaziken ex                    0.05  most common list dc058243
+   Mega Kangaskhan ex / Crustle                  0.03  most common list 75b41fac
+   Mega Lopunny ex / Dudunsparce                 0.03  most common list 9abfe3f0
+   Mega Kangaskhan ex / Teal Mask Ogerpon ex     0.03  most common list 4224d0b0
+   Alakazam / Toucannon                          0.01  most common list e885104d

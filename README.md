@@ -348,6 +348,14 @@ Round 2 (temperature 0.3) gave `sp2_e2.pt`: 0.589 vs 0.585 over 728 paired slots
 [-0.033, +0.041], rejected). Filtering its own wins teaches the network nothing it could not already
 play, so self-play without search targets is dropped.
 
+Search within the time limit: each player gets a 600 s pool per game, and the ladder agent uses about
+7 s over ~100 decisions. `scripts/search_speed.py` times Gumbel root search locally: 16 / 32 / 64 / 128
+simulations per move cost 21 / 47 / 90 / 262 s per game, so 64 fits even on a 3x slower server. In a
+paired test against the plain agent on a ladder-weighted field (no Excadrill), 64-simulation search
+scored 0.544 vs 0.575 over 252 slots (diff -0.032, CI [-0.082, +0.019], rejected). Only 17% of slots
+differ at all: with a blind value estimate and guessed hidden cards, search mostly agrees with the
+network and is not better when it disagrees. Making search pay would need a trained value network.
+
 ### Leaderboard
 
 | Submission | Local evidence | Leaderboard score |
@@ -364,7 +372,8 @@ play, so self-play without search targets is dropped.
 | Deck E + switch to the `dc058243`-family specialist once the opponent shows Excadrill (`dc_pilot_e2.pt`; replaces 59233372) | section 9: 0.650 / 0.588 vs the local Excadrill specialist (plain Deck E 0.225 / 0.125), unchanged elsewhere | 59595097: 1068.3 on 2026-12-10, 1001.3 on 2026-12-12, 1026.4 on 2026-12-13, 999.1 on 2026-12-15 (then deactivated) |
 | Deck E + switch to the vs-Excadrill specialist (`dvexc_spec_e2.pt`, trained only on Dragapult-family wins against Excadrill; replaces 59506865) | section 9: 0.625 mean over 4 seeds vs the local Excadrill specialist (`dc_pilot_e2` 0.553) | 59830892: 1026.1 on 2026-12-13, 999.1 on 2026-12-15 |
 | Dragapult/Blaziken `dc058243` + KO guard, piloted by `dc_pilot_e2.pt` (replaces 59595097) | ladder experiment: the Dec 12–14 exports rate Dragapult/Blaziken +100 ± 40 Elo over Deck E's family; locally it loses to Deck E (about 0.3), but local tests misjudged this deck before | 59937908: 993.5 on 2026-12-15, 984.6 on 2026-12-16; 11/22 vs Excadrill but 2/15 vs Lucario/Hariyama, so it failed |
-| `dvexc_spec_e2` bundle resubmitted unchanged (replaces 59830892, the oldest active) | 59830892 had reached 1009.3, rank 117/1076, before Kaggle deactivated it | submitted 2026-12-16 as 59957984, pending |
+| `dvexc_spec_e2` bundle resubmitted unchanged (replaces 59830892, the oldest active) | 59830892 had reached 1009.3, rank 117/1076, before Kaggle deactivated it | 59957984: 1000.4 on 2026-12-17, 1024.9 on 2026-12-18 (rank 101/1091; 125/208 since Dec 16, Excadrill 5/10) |
+| same bundle, copy 2 (replaces Blaziken 59937908, 934.6) | keeps both slots on the best bundle | 59994434: 1016.1 on 2026-12-18 (78/114) |
 
 Scores were read on 2026-10-20, 44 minutes after submission. Ratings start at μ0 = 600, and σ is still
 large this early, so the gap between the two decks is not yet meaningful. For scale, the top of the
