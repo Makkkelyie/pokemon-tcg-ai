@@ -355,6 +355,16 @@ paired test against the plain agent on a ladder-weighted field (no Excadrill), 6
 scored 0.544 vs 0.575 over 252 slots (diff -0.032, CI [-0.082, +0.019], rejected). Only 17% of slots
 differ at all: with a blind value estimate and guessed hidden cards, search mostly agrees with the
 network and is not better when it disagrees. Making search pay would need a trained value network.
+With `guess="meta"` (hidden cards guessed from the ladder's common lists) the same search scored
+0.592 vs 0.572 and 0.575 vs 0.565 in two 600-slot runs (pooled +0.015, CI about [-0.011, +0.041]):
+not significant, and not worth the time-out risk and the restart at 600.
+
+Attack-last rule (`attack_last`, off by default): comparing our choices with 120 top-agent wins that
+used Deck E, the clearest gap was attacking (which ends the turn) while Drakloak's draw ability or a
+bench evolution was still available. Forcing those first scored 0.506 vs 0.571 with both parts (168
+slots), 0.598 vs 0.592 with the ability only (336 slots, only 6% of slots differ) and 0.585 vs 0.576
+with bench evolution only (644 slots); all rejected. Our agent rarely reaches those positions in its
+own games, so the gap seen in top players' positions does not cost it matches.
 
 ### Leaderboard
 

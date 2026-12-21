@@ -37,6 +37,10 @@ scripts/setup_dipam.py). This module is the search driver around it:
     Pokémon whose line is not in play, swap it for the least valuable other offered
     card. On the ladder the network discarded the deck's only Dragapult ex in hand
     with none in play in 28 of 29 such discards.
+  * attack-last guard (`attack_last`, off by default): attacking ends the turn, so when the
+    network picks an attack while a Drakloak draw ability or a bench evolution into Drakloak /
+    Dragapult ex is still available, take that first and decide again. Top players who won
+    with Deck E used the Drakloak ability where we attacked 94 times in 120 games.
 """
 import math
 import os
@@ -44,7 +48,7 @@ import sys
 import time
 
 from ..engine import REPO_ROOT, ensure_cg
-from ..state import ACTIVE, DISCARD, HAND, O_ATTACK, O_END, S_CARD, S_MAIN, card_at
+from ..state import ACTIVE, BENCH, DISCARD, HAND, O_ABILITY, O_ATTACK, O_END, O_EVOLVE, S_CARD, S_MAIN, card_at
 from .base import Agent
 from .heuristic import C_DISCARD, Ctx, card_value, pick, score_all
 
@@ -57,6 +61,10 @@ def _vendor_dirs():
     out.append(os.path.join(REPO_ROOT, "data", "vendor", "dipam"))  # local checkout
     out.append(REPO_ROOT)  # inside a submission bundle: dipam_ptcg/ sits next to ptcg/
     return out
+
+
+DRAKLOAK_IDS = frozenset({120})
+DRAGAPULT_LINE_EVOS = frozenset({120, 121})
 
 
 def _import_dipam():
@@ -109,7 +117,7 @@ class PolicySearchAgent(Agent):
     def __init__(self, deck, seed=None, mode="puct", budget=0.5, k=4, dets=4, gate=1.0, depth=1,
                  rollout="greedy", max_steps=60, c_puct=1.5, margin=0.0, min_visits=2, max_sims=64,
                  guess="meta", time_frac=0.04, reserve=60.0, threads=2, play_temp=0.0, ko_guard=True,
-                 ko_worlds=2, discard_guard=False, new_cards=False, sims=16, c_visit=50.0, c_scale=0.1,
+                 ko_worlds=2, discard_guard=False, attack_last=False, new_cards=False, sims=16, c_visit=50.0, c_scale=0.1,
                  value="oracle", switch_net=None, switch_cards=EXCADRILL_IDS, switch_nets=None):
         super().__init__(deck, seed)
         (SearchAgent, self.InfoTracker, self.sbegin, self.sstep, self.send, base) = _import_dipam()
@@ -143,6 +151,8 @@ class PolicySearchAgent(Agent):
         self.ko_guard = bool(ko_guard)
         self.ko_worlds = int(ko_worlds)
         self.discard_guard = bool(discard_guard)
+        # True / "both": ability and bench evolution; "ability" or "evolve": only that part
+        self.attack_last = ("both" if attack_last is True else attack_last) or None
         self.sims = int(sims)
         self.c_visit = float(c_visit)
         self.c_scale = float(c_scale)
@@ -150,7 +160,7 @@ class PolicySearchAgent(Agent):
         self.trace = None  # set to a list to record each Gumbel search (diagnostics)
         self.pool = self._load_pool() if guess == "meta" else None
         self.stats = {"decisions": 0, "searched": 0, "overrides": 0, "sims": 0, "errors": 0, "ko_guard": 0,
-                      "discard_guard": 0, "switched": 0}
+                      "discard_guard": 0, "attack_last": 0, "switched": 0}
         self._reset_game_state()
 
     # ---------------------------------------------------------------- setup
@@ -202,6 +212,31 @@ class PolicySearchAgent(Agent):
             action = self._guard_ko(obs, action)
         if self.discard_guard:
             action = self._guard_discard(obs, action)
+        if self.attack_last:
+            action = self._guard_attack_last(obs, action)
+        return action
+
+    # ------------------------------------------------------ attack-last guard
+    def _guard_attack_last(self, obs, action):
+        sel = obs["select"]
+        if sel.get("type") != S_MAIN or len(action) != 1 or sel["option"][action[0]]["type"] != O_ATTACK:
+            return action
+        try:
+            me = obs["current"]["yourIndex"]
+            for i, o in enumerate(sel["option"] if self.attack_last in ("both", "ability") else []):
+                if o["type"] == O_ABILITY and o.get("index") is not None:
+                    c = card_at(obs, o["area"], o["index"], o.get("playerIndex", me))
+                    if c and c["id"] in DRAKLOAK_IDS:
+                        self.stats["attack_last"] += 1
+                        return [i]
+            for i, o in enumerate(sel["option"] if self.attack_last in ("both", "evolve") else []):
+                if o["type"] == O_EVOLVE and o.get("inPlayArea") == BENCH and o.get("index") is not None:
+                    c = card_at(obs, HAND, o["index"], me)
+                    if c and c["id"] in DRAGAPULT_LINE_EVOS:
+                        self.stats["attack_last"] += 1
+                        return [i]
+        except Exception:
+            self.stats["errors"] += 1
         return action
 
     def _act(self, obs):
